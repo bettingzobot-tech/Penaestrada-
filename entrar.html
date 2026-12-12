@@ -19,6 +19,11 @@ a{color:var(--acc)}small{color:var(--mut)}
 <div id="erro" class="msg"></div><button id="ok" type="submit">Entrar</button>
 <button type="button" class="s" id="esq">Esqueci a senha</button><button type="button" class="s" id="reenv" hidden>Reenviar e-mail de confirmação</button></form>
 <p style="text-align:center"><small>Ainda não tem conta? <a href="cadastro.html" style="display:inline-block;padding:10px 6px">Cadastre-se e teste grátis</a></small></p></section>
+<section id="rec" hidden><h1>Recuperar senha</h1><form id="fr" class="card" novalidate>
+<p style="margin:0 0 12px"><small>Digite o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</small></p>
+<label>E-mail cadastrado<input id="remail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+<div id="erro3" class="msg"></div><button id="rbtn" type="submit">Enviar link de nova senha</button>
+<button type="button" class="s" id="rvolta">Voltar para entrar</button></form></section>
 <section id="nova" hidden><h1>Nova senha</h1><form id="fn" class="card" novalidate>
 <label>Nova senha (mínimo 8 caracteres)<input id="ns1" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
 <label>Repita a nova senha<input id="ns2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
@@ -38,7 +43,7 @@ const msg=(t,c)=>{const e=$('#erro');e.className='msg '+c;e.textContent=t};
 const dBr=x=>new Date(x).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 let REC=/type=recovery/.test(location.hash);
 const limpa=()=>location.origin+location.pathname;
-async function mostra(){if(REC)return;const{data:{session}}=await sb.auth.getSession();$('#nova').hidden=true;if(!session){$('#login').hidden=false;$('#conta').hidden=true;return}
+async function mostra(){if(REC)return;const{data:{session}}=await sb.auth.getSession();$('#nova').hidden=true;if(!session){if(!$('#rec').hidden)return;$('#login').hidden=false;$('#conta').hidden=true;return}
  const{data:p}=await sb.from('perfis').select('nome,teste_ate,plano_ate').eq('id',session.user.id).maybeSingle();
  $('#login').hidden=true;$('#conta').hidden=false;$('#nome').textContent=(p&&p.nome)||session.user.email;const n=Date.now();let t='Conta ativa.';
  if(p&&p.plano_ate&&Date.parse(p.plano_ate)>n)t='Plano ativo até '+dBr(p.plano_ate)+'.';else if(p&&p.teste_ate&&Date.parse(p.teste_ate)>n)t='Teste grátis até '+dBr(p.teste_ate)+'.';else t='Sem plano ativo. O app abre só para visualizar.';$('#situ').textContent=t}
@@ -46,6 +51,7 @@ if(sb){
 if(/error_code=otp_expired|error_description=/.test(location.hash)){history.replaceState(null,'',limpa());msg('O link venceu ou já foi usado. Toque em Esqueci a senha para receber outro.','e')}
 sb.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY'){REC=true;$('#login').hidden=true;$('#conta').hidden=true;$('#nova').hidden=false}});
 if(REC){$('#login').hidden=true;$('#nova').hidden=false}
+if(location.hash==='#recuperar'&&!REC){$('#login').hidden=true;$('#rec').hidden=false}
 mostra();
 const limpo=()=>$('#email').value.trim().toLowerCase();
 const falha=m=>/rate|too many|seconds/i.test(m)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/fetch|network|failed/i.test(m)?'Sem conexão com o servidor. Confira a internet e tente de novo.':null;
@@ -55,7 +61,12 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();const em=limpo(),
   return msg(falha(error.message)||(/invalid/i.test(error.message)?'E-mail ou senha incorretos. Use o olho para conferir a senha.':'Não foi possível entrar: '+error.message),'e')}
  msg('','');mostra()});
 $('#reenv').addEventListener('click',async()=>{const em=limpo();if(!em)return msg('Digite o e-mail.','e');const{error}=await sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:limpa()}});msg(error?(falha(error.message)||'Não foi possível reenviar agora.'):'Enviamos de novo o e-mail de confirmação. Veja também o spam.',error?'e':'o')});
-$('#esq').addEventListener('click',async()=>{const em=limpo();if(!em)return msg('Digite o e-mail e toque em Esqueci a senha.','e');$('#esq').disabled=true;const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:limpa()});$('#esq').disabled=false;msg(error?(falha(error.message)||'Não foi possível enviar agora.'):'Se este e-mail tiver conta, enviamos um link para criar a nova senha. Veja também o spam.',error?'e':'o')});
+$('#esq').addEventListener('click',()=>{$('#remail').value=$('#email').value.trim();msg('','');$('#erro3').className='msg';$('#login').hidden=true;$('#rec').hidden=false;history.replaceState(null,'',limpa()+'#recuperar');$('#remail').focus()});
+$('#rvolta').addEventListener('click',()=>{$('#rec').hidden=true;$('#login').hidden=false;history.replaceState(null,'',limpa())});
+$('#fr').addEventListener('submit',async e=>{e.preventDefault();const em=$('#remail').value.trim().toLowerCase(),er=$('#erro3'),t=(x,c)=>{er.className='msg '+c;er.textContent=x};
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return t('Digite um e-mail válido.','e');
+ $('#rbtn').disabled=true;t('Enviando…','a');const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:limpa()});$('#rbtn').disabled=false;
+ t(error?(falha(error.message)||'Não foi possível enviar agora. Tente de novo em alguns minutos.'):'Pronto! Se existir uma conta com '+em+', enviamos um e-mail com o link para criar a nova senha. Abra o e-mail (veja também o spam) e toque no link.',error?'e':'o')});
 $('#fn').addEventListener('submit',async e=>{e.preventDefault();const a=$('#ns1').value,b=$('#ns2').value,er=$('#erro2'),t=(x,c)=>{er.className='msg '+c;er.textContent=x};
  if(a.length<8)return t('A senha precisa ter pelo menos 8 caracteres.','e');if(a!==b)return t('As duas senhas são diferentes.','e');
  $('#nsb').disabled=true;const{error}=await sb.auth.updateUser({password:a});$('#nsb').disabled=false;
