@@ -24,6 +24,9 @@ small,.m{color:var(--mut)}a{color:var(--acc)}.ac{display:flex;gap:6px;flex-wrap:
 <div class="bar"><input id="q" type="search" placeholder="Buscar por nome, e-mail, artista ou documento"><button id="rec" class="s" type="button">Atualizar</button><button id="csv" class="s" type="button">Baixar CSV</button><button id="sair" class="s" type="button">Sair</button></div>
 <div class="tw"><table><thead><tr><th>Cliente</th><th>Documento</th><th>Contato</th><th>Artista e função</th><th>Cadastro</th><th>Teste até</th><th>Plano até</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="tb"></tbody></table></div>
 <p><small>Antes de liberar, confira no comprovante do Pix se o nome e o CPF ou CNPJ do pagador são os do cadastro. Os dados dos clientes só aparecem para o administrador.</small></p>
+<h2 style="margin-top:28px;font-size:18px">Quem contatar agora</h2>
+<p><small>A lista é montada sozinha a partir dos prazos. O botão abre o WhatsApp com a mensagem pronta; você confere e toca em enviar. Nada é enviado automaticamente.</small></p>
+<div id="fila"></div>
 <h2 style="margin-top:28px;font-size:18px">Comunicados dentro do app</h2>
 <p><small>Aviso: aparece para todos os clientes. Promoção: só aparece para quem marcou "Quero receber novidades e promoções" no cadastro.</small></p>
 <form id="avf" class="bar" style="flex-wrap:wrap">
@@ -84,7 +87,7 @@ async function executa(r){
 async function carrega(){
   const x=await sb.from('perfis').select('*').order('criado_em',{ascending:false}).limit(1000);
   if(x.error){aviso('Não foi possível carregar os clientes: '+x.error.message);return}
-  LINHAS=Array.isArray(x.data)?x.data:[];render();
+  LINHAS=Array.isArray(x.data)?x.data:[];render();renderFila();
 }
 function csvCel(v){let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $('#csv').onclick=()=>{
@@ -93,6 +96,34 @@ $('#csv').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));a.download='clientes-pe-na-estrada.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
 $('#q').oninput=render;$('#rec').onclick=()=>{ARMADO=null;aviso('');carrega()};
 $('#sair').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.replace('entrar.html')};
+
+const DIA=864e5;
+const MSG={
+ t1:n=>'Oi, '+n+'! Aqui é do Pé na Estrada. O seu teste grátis termina em breve. Para continuar montando os cronogramas, o plano mensal é R$ 99, o semestral R$ 499 e o anual R$ 899. O pagamento é por Pix, dentro do app, na aba Conta. Qualquer dúvida, é só responder aqui.',
+ t2:n=>'Oi, '+n+'! Aqui é do Pé na Estrada. O seu teste grátis acabou e o app ficou só para visualização. Para voltar a editar e baixar os cronogramas, o plano mensal é R$ 99, o semestral R$ 499 e o anual R$ 899, com pagamento por Pix na aba Conta. Posso ajudar?',
+ p1:n=>'Oi, '+n+'! Aqui é do Pé na Estrada. O seu plano vence em poucos dias. Para renovar, entre no app, aba Conta, e escolha o plano para pagar por Pix. Depois me mande o comprovante por aqui que eu confirmo.',
+ p2:n=>'Oi, '+n+'! Aqui é do Pé na Estrada. O seu plano venceu e o app voltou para o modo visualização. Para renovar, entre na aba Conta e pague por Pix. Depois me mande o comprovante por aqui que eu confirmo.'
+};
+const GRUPOS=[['t1','Teste acaba em até 24 horas'],['p1','Plano vence em até 5 dias'],['t2','Teste vencido sem plano (últimos 14 dias)'],['p2','Plano vencido (últimos 14 dias)']];
+function grupo(r){const n=Date.now(),T=Date.parse(r.teste_ate||''),P=Date.parse(r.plano_ate||'');
+ if(P>n)return P-n<=5*DIA?'p1':null;
+ if(T>n)return T-n<=DIA?'t1':null;
+ if(P&&n-P<=14*DIA)return 'p2';
+ if(T&&n-T<=14*DIA)return 't2';return null}
+function renderFila(){
+  const f=$('#fila');f.textContent='';const por={};
+  LINHAS.forEach(r=>{const g=grupo(r);if(g)(por[g]=por[g]||[]).push(r)});
+  let total=0;
+  for(const [g,tit] of GRUPOS){const L=por[g]||[];if(!L.length)continue;total+=L.length;
+    const h=document.createElement('h3');h.style.cssText='font-size:15px;margin:14px 0 4px';h.textContent=tit+' ('+L.length+')';f.append(h);
+    for(const r of L){const d=document.createElement('div');d.style.cssText='border:1px solid #ccc;border-radius:8px;padding:8px 10px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+      const t=document.createElement('span');t.style.flex='1 1 220px';t.textContent=(r.nome||'(sem nome)')+' · '+(r.artista||'-');d.append(t);
+      const w=so(r.whatsapp);
+      if(w.length>=10&&w.length<=11){const a=document.createElement('a');a.href='https://wa.me/55'+w+'?text='+encodeURIComponent(MSG[g]((r.nome||'').split(' ')[0]||'tudo bem'));a.target='_blank';a.rel='noopener';a.textContent='Abrir WhatsApp com a mensagem';a.style.cssText='display:inline-block;padding:10px 6px';d.append(a)}
+      else{const x=document.createElement('small');x.textContent='sem WhatsApp válido: '+r.email;d.append(x)}
+      f.append(d)}}
+  if(!total)f.textContent='Ninguém para contatar agora.';
+}
 
 async function carregaAv(){
   const x=await sb.from('avisos').select('*').order('criado_em',{ascending:false}).limit(50);
