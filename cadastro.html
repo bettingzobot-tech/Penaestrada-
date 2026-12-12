@@ -58,7 +58,7 @@ a{color:var(--acc)}small{color:var(--mut)}details{margin:0 0 14px;color:var(--mu
 </form>
 <div id="pronto" class="msg"></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="supabase.min.js"></script>
 <script>
 /* Preencha estes dois valores com os do seu projeto (Supabase > Project Settings > API). Use só a chave "anon public". NUNCA a "service_role". */
 const SUPABASE_URL='https://bzjejlacpidygsbitlrz.supabase.co';
@@ -101,7 +101,7 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();$('#erro').clas
  try{const{data,error}=await sb.auth.signUp({email:v('email'),password:$('#senha').value,options:{data:dados,captchaToken:tsToken||undefined,emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,'')+'entrar.html'}});
   if(error){b.disabled=false;b.textContent='Criar conta e começar o teste';return erro(/registered|already/i.test(error.message)?'Este e-mail já tem conta. Use Entrar.':'Não foi possível criar a conta: '+error.message)}
   $('#f').hidden=true;const p=$('#pronto');p.className='msg o';
-  p.innerHTML='<b>Conta criada!</b><br>Enviamos um e-mail para <b></b>. Abra e toque no link para confirmar. Depois chame a gente no WhatsApp para receber o código do seu teste de 48 horas.<br><br><a href="https://wa.me/5575981122376?text=Ol%C3%A1!%20Acabei%20de%20me%20cadastrar%20e%20quero%20o%20meu%20c%C3%B3digo%20de%20teste%20de%2048%20horas." target="_blank" rel="noopener">Pedir meu código no WhatsApp</a> · <a href="entrar.html">Entrar</a>';
+  p.innerHTML='<b>Conta criada!</b><br>Enviamos um e-mail para <b></b>. Abra e toque no link para confirmar. Depois entre com o seu e-mail e senha: o teste de 48 horas já fica ativo na sua conta.<br><br><a href="entrar.html">Entrar</a>';
   p.querySelector('b:nth-of-type(2)').textContent=v('email');
  }catch(e){b.disabled=false;b.textContent='Criar conta e começar o teste';erro('Sem conexão com o servidor. Tente de novo.')}
 });
