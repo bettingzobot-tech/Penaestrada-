@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel | Pé na Estrada</title><meta name="theme-color" content="#1463ff"><link rel="icon" type="image/png" href="icon-192.png">
+<style>[hidden]{display:none!important}
+:root{--bg:#0b1020;--card:#121a33;--line:#26325a;--fg:#f1f4ff;--mut:#9aa6c9;--acc:#f1a94e;--err:#ff6b6b;--ok:#51cf66}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;padding:18px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}main{max-width:1100px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;margin-bottom:10px}.logo img{width:36px;height:36px;border-radius:9px}h1{font-size:24px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 12px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:13px}
+input,select{background:#0b1126;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+button,a.b{background:var(--acc);color:#1a1200;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.s{background:transparent;color:var(--fg);border:1px solid var(--line)}.d{background:#5a1f2a;color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.bar input{flex:1 1 220px;min-width:0}
+.msg{border-radius:10px;padding:10px 12px;margin:0 0 12px;display:none}.e{display:block;background:#3a1620;border:1px solid var(--err)}.o{display:block;background:#12301d;border:1px solid var(--ok)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px}table{border-collapse:collapse;width:100%;min-width:900px;background:var(--card)}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card)}
+.chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}.c1{background:#12301d;color:var(--ok)}.c2{background:#2e2610;color:var(--acc)}.c3{background:#3a1620;color:var(--err)}
+small,.m{color:var(--mut)}a{color:var(--acc)}.ac{display:flex;gap:6px;flex-wrap:wrap}
+</style></head><body><main>
+<div class="logo"><img src="icon-192.png" alt="">Painel do administrador</div>
+<div id="aviso" class="msg"></div>
+<section id="sem" hidden><h1>Acesso restrito</h1><div class="card"><p id="semt">Entre com a conta de administrador.</p><a class="b" href="entrar.html">Entrar</a></div></section>
+<section id="pnl" hidden>
+<div class="kpis"><div class="kpi"><b id="k0">0</b><span>clientes</span></div><div class="kpi"><b id="k1">0</b><span>em teste</span></div><div class="kpi"><b id="k2">0</b><span>com plano</span></div><div class="kpi"><b id="k3">0</b><span>vencidos</span></div></div>
+<div class="bar"><input id="q" type="search" placeholder="Buscar por nome, e-mail, artista ou documento"><button id="rec" class="s" type="button">Atualizar</button><button id="csv" class="s" type="button">Baixar CSV</button><button id="sair" class="s" type="button">Sair</button></div>
+<div class="tw"><table><thead><tr><th>Cliente</th><th>Documento</th><th>Contato</th><th>Artista e função</th><th>Cadastro</th><th>Teste até</th><th>Plano até</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p><small>Antes de liberar, confira no comprovante do Pix se o nome e o CPF ou CNPJ do pagador são os do cadastro. Os dados dos clientes só aparecem para o administrador.</small></p>
+</section>
+</main>
+<script src="supabase.min.js"></script>
+<script>
+const SB_URL='https://bzjejlacpidygsbitlrz.supabase.co',SB_KEY='sb_publishable__x-uAXezw8-M-a38mP2oNw__Hkw-msh';
+const $=s=>document.querySelector(s);let sb=null,LINHAS=[],ARMADO=null;
+const PLANOS=[['Mensal (30 dias)',30],['Semestral (180 dias)',180],['Anual (365 dias)',365]];
+const fmt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+const so=s=>String(s||'').replace(/\D/g,'');
+function aviso(t,tipo){const a=$('#aviso');a.textContent=t;a.className='msg '+(tipo||'e');if(!t)a.className='msg'}
+function situ(r){const n=Date.now();if(r.plano_ate&&Date.parse(r.plano_ate)>n)return['Plano ativo','c1'];if(r.teste_ate&&Date.parse(r.teste_ate)>n)return['Em teste','c2'];return['Vencido','c3']}
+function td(tr,t){const c=document.createElement('td');if(t!=null)c.textContent=t;tr.appendChild(c);return c}
+function doc(r){const d=so(r.documento);return (r.tipo==='PJ'?'CNPJ ':'CPF ')+d+(r.razao_social?'\n'+r.razao_social:'')}
+function render(){
+  const q=$('#q').value.trim().toLowerCase(),tb=$('#tb');tb.textContent='';
+  const lista=LINHAS.filter(r=>!q||[r.nome,r.email,r.artista,r.documento,r.razao_social].join(' ').toLowerCase().includes(q));
+  let t=0,e=0,p=0,v=0;LINHAS.forEach(r=>{t++;const s=situ(r)[0];if(s==='Em teste')e++;else if(s==='Plano ativo')p++;else v++});
+  $('#k0').textContent=t;$('#k1').textContent=e;$('#k2').textContent=p;$('#k3').textContent=v;
+  lista.forEach(r=>{
+    const tr=document.createElement('tr');
+    const c1=td(tr);const b=document.createElement('b');b.textContent=r.nome||'(sem nome)';c1.append(b,document.createElement('br'));const s1=document.createElement('small');s1.textContent=r.email;c1.append(s1);
+    const c2=td(tr,doc(r));c2.style.whiteSpace='pre-line';
+    const c3=td(tr);const w=so(r.whatsapp);if(w.length>=10&&w.length<=11){const a=document.createElement('a');a.href='https://wa.me/55'+w;a.target='_blank';a.rel='noopener';a.textContent=r.whatsapp;c3.append(a)}else c3.textContent=r.whatsapp||'-';
+    td(tr,(r.artista||'-')+(r.funcao?' · '+r.funcao:''));td(tr,fmt(r.criado_em));td(tr,fmt(r.teste_ate));td(tr,fmt(r.plano_ate));
+    const [st,cl]=situ(r);const c8=td(tr);const ch=document.createElement('span');ch.className='chip '+cl;ch.textContent=st;c8.append(ch);
+    const c9=td(tr);const ac=document.createElement('div');ac.className='ac';
+    if(ARMADO&&ARMADO.email===r.email){
+      const m=document.createElement('span');m.textContent=ARMADO.tipo==='lib'?'Liberar '+ARMADO.dias+' dias?':'Revogar o plano?';
+      const sim=document.createElement('button');sim.textContent='Sim';sim.onclick=()=>executa(r);
+      const nao=document.createElement('button');nao.className='s';nao.textContent='Não';nao.onclick=()=>{ARMADO=null;render()};
+      ac.append(m,sim,nao)}
+    else{
+      const sel=document.createElement('select');PLANOS.forEach(p=>{const o=document.createElement('option');o.value=p[1];o.textContent=p[0];sel.append(o)});
+      const lib=document.createElement('button');lib.textContent='Confirmar pagamento';lib.onclick=()=>{ARMADO={email:r.email,tipo:'lib',dias:+sel.value};render()};
+      ac.append(sel,lib);
+      if(r.plano_ate&&Date.parse(r.plano_ate)>Date.now()){const rv=document.createElement('button');rv.className='d';rv.textContent='Revogar';rv.onclick=()=>{ARMADO={email:r.email,tipo:'rev'};render()};ac.append(rv)}}
+    c9.append(ac);tb.append(tr)});
+  if(!lista.length){const tr=document.createElement('tr');const c=td(tr,'Nenhum cliente encontrado.');c.colSpan=9;tb.append(tr)}
+}
+async function executa(r){
+  const a=ARMADO;ARMADO=null;aviso('');
+  try{
+    if(a.tipo==='lib'){const x=await sb.rpc('liberar_plano',{p_email:r.email,p_dias:a.dias});if(x.error)throw x.error;aviso('Plano liberado para '+r.email+' até '+fmt(x.data)+'. O app do cliente atualiza na próxima vez que abrir com internet.','o')}
+    else{const x=await sb.rpc('revogar_plano',{p_email:r.email});if(x.error)throw x.error;aviso('Plano revogado para '+r.email+'.','o')}
+  }catch(e){aviso('Não foi possível concluir: '+(e.message||e))}
+  await carrega();
+}
+async function carrega(){
+  const x=await sb.from('perfis').select('*').order('criado_em',{ascending:false}).limit(1000);
+  if(x.error){aviso('Não foi possível carregar os clientes: '+x.error.message);return}
+  LINHAS=x.data||[];render();
+}
+function csvCel(v){let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+$('#csv').onclick=()=>{
+  const cols=['nome','email','tipo','documento','razao_social','whatsapp','cep','rua','numero','complemento','bairro','cidade','uf','artista','funcao','criado_em','teste_ate','plano_ate'];
+  const txt=[cols.join(',')].concat(LINHAS.map(r=>cols.map(c=>csvCel(r[c])).join(','))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));a.download='clientes-pe-na-estrada.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+$('#q').oninput=render;$('#rec').onclick=()=>{ARMADO=null;aviso('');carrega()};
+$('#sair').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.replace('entrar.html')};
+(async()=>{
+  if(!window.supabase){$('#sem').hidden=false;$('#semt').textContent='Não foi possível carregar o painel.';return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  const s=await sb.auth.getSession();
+  if(!s.data||!s.data.session){$('#sem').hidden=false;return}
+  const a=await sb.rpc('eh_admin');
+  if(a.error||a.data!==true){$('#sem').hidden=false;$('#semt').textContent='Esta conta não tem permissão de administrador.';return}
+  $('#pnl').hidden=false;await carrega();
+})();
+</script></body></html>
