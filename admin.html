@@ -84,7 +84,7 @@ async function executa(r){
 async function carrega(){
   const x=await sb.from('perfis').select('*').order('criado_em',{ascending:false}).limit(1000);
   if(x.error){aviso('Não foi possível carregar os clientes: '+x.error.message);return}
-  LINHAS=x.data||[];render();
+  LINHAS=Array.isArray(x.data)?x.data:[];render();
 }
 function csvCel(v){let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $('#csv').onclick=()=>{
@@ -98,7 +98,7 @@ async function carregaAv(){
   const x=await sb.from('avisos').select('*').order('criado_em',{ascending:false}).limit(50);
   const l=$('#avl');l.textContent='';
   if(x.error){l.textContent='Não foi possível carregar os comunicados: '+x.error.message;return}
-  for(const r of x.data||[]){
+  for(const r of Array.isArray(x.data)?x.data:[]){
     const d=document.createElement('div');d.style.cssText='border:1px solid #ccc;border-radius:8px;padding:8px 10px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap';
     const t=document.createElement('span');t.style.flex='1 1 240px';
     const vivo=r.ativo&&(!r.ate||new Date(r.ate)>new Date());
