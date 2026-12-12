@@ -93,6 +93,7 @@ async function buscaAvisos(c){try{const r=await c.from('avisos').select('id,titu
 function mostraAviso(){try{let L=[];try{L=JSON.parse(localStorage.getItem('pne_avisos')||'[]')}catch(e){}let V=[];try{V=JSON.parse(localStorage.getItem('pne_vistos')||'[]')}catch(e){}const a=L.find(x=>x&&!V.includes(x.id));let b=document.getElementById('pneAv');if(!a){if(b)b.remove();return}
 if(!b){b=document.createElement('div');b.id='pneAv';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:70;background:#1f2937;color:#fff;border-radius:10px;padding:10px 12px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 4px 16px #0006;display:flex;gap:10px;align-items:flex-start';document.body.appendChild(b)}
 b.textContent='';const t=document.createElement('div');t.style.flex='1';const h=document.createElement('b');h.textContent=String(a.titulo).slice(0,120);const p=document.createElement('div');p.textContent=String(a.texto).slice(0,1000);t.append(h,p);const x=document.createElement('button');x.type='button';x.textContent='Fechar';x.style.cssText='background:#fff;color:#111;border:0;border-radius:6px;padding:6px 10px;font-size:13px';x.onclick=()=>{V.push(a.id);try{localStorage.setItem('pne_vistos',JSON.stringify(V.slice(-50)))}catch(e){}mostraAviso()};b.append(t,x)}catch(e){}}
+function pneSair(){try{if(!pneU()||document.getElementById('pneSair'))return;const h=document.querySelector('header.top');if(!h)return;const b=document.createElement('button');b.id='pneSair';b.type='button';b.setAttribute('data-a','sair');b.textContent='Sair';b.setAttribute('aria-label','Sair do aplicativo');b.style.cssText='margin-left:8px;padding:10px 14px;border-radius:99px;font-size:12.5px;font-weight:700;min-height:40px;cursor:pointer;background:transparent;color:inherit;border:1px solid currentColor;opacity:.85';b.addEventListener('click',e=>{if(!confirm('Sair da conta neste aparelho? Para voltar será preciso entrar de novo, com internet.')){e.stopImmediatePropagation();e.preventDefault()}});h.appendChild(b)}catch(e){}}
 window.PNE_avisos=mostraAviso;
 window.PNE_sync=sincroniza;
 if(/^https?:/.test(location.protocol)&&!pneU())location.replace('entrar.html');
@@ -114,7 +115,7 @@ else{const ms=L.ate-Date.now(),dias=Math.ceil(ms/MS);if(PNE_T())msg='Teste grát
 if(!msg){b.style.display='none';return}b.style.display='flex';b.textContent='';const s=document.createElement('span');s.textContent=msg;const k=document.createElement('button');k.textContent=btn;k.dataset.a='irconta';k.style.cssText='border:0;border-radius:10px;padding:8px 12px;font:800 13px system-ui;background:#1a1200;color:#fff;white-space:nowrap';b.append(s,k)}
 window.PNE_bar=pneBar;
 let ultimoAviso=0;const avisa=()=>{if(Date.now()-ultimoAviso>2500){ultimoAviso=Date.now();say('Modo visualização. Ative a licença ou compre um plano na aba Conta.')}};
-const PERMITE='[data-tab],[data-a=licativar],[data-a=licpedir],[data-a=sair],[data-a=pnecomprar],[data-a=copiapix],[data-a=instalar],[data-a=irconta],#plano,#pneBar,#pneAv,.pne-ok,#lic,a[href^="https://wa.me"]';
+const PERMITE='[data-tab],[data-a=licativar],[data-a=licpedir],[data-a=sair],[data-a=pnecomprar],[data-a=copiapix],[data-a=instalar],[data-a=irconta],#plano,#pneBar,#pneAv,#pneSair,.pne-ok,#lic,a[href^="https://wa.me"]';
 document.addEventListener('click',e=>{const{ass}=calcPro();if(ass)return;const t=e.target;if(!t.closest)return;if(t.closest(PERMITE))return;const lb=t.closest('label');if(lb&&lb.querySelector('#lic'))return;if(t.closest('button,a,[data-a],input,select,textarea,label,summary,[role=button],canvas')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();avisa()}},true);
 document.addEventListener('focusin',e=>{const{ass}=calcPro();if(ass)return;const t=e.target;if(t&&t.matches&&t.matches('input,textarea,select')&&t.id!=='lic'){t.blur();avisa()}},true);
 document.addEventListener('keydown',e=>{const{ass}=calcPro();if(ass)return;const t=e.target;if(t&&t.matches&&t.matches('textarea,[contenteditable]')){e.preventDefault()}},true);
@@ -144,7 +145,7 @@ if(a==='licativar'){const raw=(document.getElementById('lic').value||'').trim();
  try{localStorage.setItem('pne_lic',JSON.stringify({h,ate:agora+dias*MS,d:dias}));used.push(h);localStorage.setItem('pne_used',JSON.stringify(used))}catch(x){}
  say(dias<=2?'Código ativado. Teste liberado por 48 horas.':'Código ativado. Plano liberado por '+dias+' dias.');pintaConta();pneBar()}
 });
-addEventListener('load',()=>{pneBar();mostraAviso();setInterval(pneBar,6e4);sbcli();sincroniza();setInterval(sincroniza,18e5);addEventListener('online',sincroniza)});
+addEventListener('load',()=>{pneSair();pneBar();mostraAviso();setInterval(pneBar,6e4);sbcli();sincroniza();setInterval(sincroniza,18e5);addEventListener('online',sincroniza)});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 })();

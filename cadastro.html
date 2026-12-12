@@ -32,7 +32,7 @@ a{color:var(--acc)}small{color:var(--mut)}details{margin:0 0 14px;color:var(--mu
  <label>Nome completo do responsável<input id="nome" autocomplete="name" required maxlength="120"></label>
 </fieldset>
 <fieldset><legend>Acesso</legend>
- <label>E-mail (será o seu login)<input id="email" type="email" autocomplete="email" required maxlength="160"></label>
+ <label>E-mail (será o seu login)<input id="email" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" required maxlength="160"></label>
  <div class="g2"><label>Senha (mínimo 8 caracteres)<input id="senha" type="password" autocomplete="new-password" minlength="8" required maxlength="72"></label>
  <label>Repita a senha<input id="senha2" type="password" autocomplete="new-password" required maxlength="72"></label></div>
  <label>WhatsApp com DDD<input id="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(75) 99999-9999" required maxlength="20"></label>
@@ -106,4 +106,9 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();$('#erro').clas
   p.querySelector('b:nth-of-type(2)').textContent=v('email');
  }catch(e){b.disabled=false;b.textContent='Criar conta e começar o teste';erro('Sem conexão com o servidor. Tente de novo.')}
 });
+
+(function(){var st=document.createElement('style');st.textContent='.pw{position:relative;margin-top:5px}.pw input{margin-top:0!important;padding-right:50px!important}.pw .eye{position:absolute!important;right:0;top:0;height:100%;width:48px!important;margin:0!important;padding:0!important;background:transparent!important;color:var(--mut)!important;border:0!important;display:flex!important;align-items:center;justify-content:center;border-radius:12px}.pw .eye svg{width:22px;height:22px}';document.head.appendChild(st);
+var A='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',F='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+window.pneOlho=function(i){if(!i||i.parentNode.className==='pw')return;var w=document.createElement('div');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);var b=document.createElement('button');b.type='button';b.className='eye';b.setAttribute('aria-label','Mostrar senha');b.setAttribute('aria-pressed','false');b.innerHTML=A;b.onclick=function(){var v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?F:A;b.setAttribute('aria-label',v?'Ocultar senha':'Mostrar senha');b.setAttribute('aria-pressed',v?'true':'false')};w.appendChild(b)};
+document.querySelectorAll('input[type=password]').forEach(window.pneOlho)})();
 </script></body></html>

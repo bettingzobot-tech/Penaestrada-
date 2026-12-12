@@ -14,11 +14,15 @@ a{color:var(--acc)}small{color:var(--mut)}
 <div class="logo"><img src="icon-192.png" alt="">Pé na Estrada</div>
 <div id="aviso" class="msg"></div>
 <section id="login"><h1>Entrar</h1><form id="f" class="card" novalidate>
-<label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+<label>E-mail<input id="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
 <label>Senha<input id="senha" type="password" autocomplete="current-password" required></label>
 <div id="erro" class="msg"></div><button id="ok" type="submit">Entrar</button>
-<button type="button" class="s" id="esq">Esqueci a senha</button></form>
+<button type="button" class="s" id="esq">Esqueci a senha</button><button type="button" class="s" id="reenv" hidden>Reenviar e-mail de confirmação</button></form>
 <p style="text-align:center"><small>Ainda não tem conta? <a href="cadastro.html" style="display:inline-block;padding:10px 6px">Cadastre-se e teste grátis</a></small></p></section>
+<section id="nova" hidden><h1>Nova senha</h1><form id="fn" class="card" novalidate>
+<label>Nova senha (mínimo 8 caracteres)<input id="ns1" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
+<label>Repita a nova senha<input id="ns2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
+<div id="erro2" class="msg"></div><button id="nsb" type="submit">Salvar nova senha</button></form></section>
 <section id="conta" hidden><h1>Olá!</h1><div class="card"><b id="nome"></b><br><small id="situ"></small></div>
 <div class="card"><b>Instalar o app no celular</b><p style="margin:6px 0"><small id="dica">Toque no botão abaixo.</small></p><button id="inst" type="button">Instalar o Pé na Estrada</button></div>
 <a class="b" href="app.html">Abrir o app</a><button class="s" id="sair" type="button">Sair</button></section>
@@ -32,15 +36,37 @@ try{if(ok&&window.supabase)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE
 const av=$('#aviso');if(!sb){av.className='msg a';av.textContent=ok?'Não consegui conectar ao servidor. Recarregue a página.':'O login está sendo preparado e abre em breve.'}
 const msg=(t,c)=>{const e=$('#erro');e.className='msg '+c;e.textContent=t};
 const dBr=x=>new Date(x).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-async function mostra(){const{data:{session}}=await sb.auth.getSession();if(!session){$('#login').hidden=false;$('#conta').hidden=true;return}
+let REC=/type=recovery/.test(location.hash);
+const limpa=()=>location.origin+location.pathname;
+async function mostra(){if(REC)return;const{data:{session}}=await sb.auth.getSession();$('#nova').hidden=true;if(!session){$('#login').hidden=false;$('#conta').hidden=true;return}
  const{data:p}=await sb.from('perfis').select('nome,teste_ate,plano_ate').eq('id',session.user.id).maybeSingle();
  $('#login').hidden=true;$('#conta').hidden=false;$('#nome').textContent=(p&&p.nome)||session.user.email;const n=Date.now();let t='Conta ativa.';
  if(p&&p.plano_ate&&Date.parse(p.plano_ate)>n)t='Plano ativo até '+dBr(p.plano_ate)+'.';else if(p&&p.teste_ate&&Date.parse(p.teste_ate)>n)t='Teste grátis até '+dBr(p.teste_ate)+'.';else t='Sem plano ativo. O app abre só para visualizar.';$('#situ').textContent=t}
-if(sb){mostra();
-$('#f').addEventListener('submit',async e=>{e.preventDefault();const em=$('#email').value.trim(),se=$('#senha').value;if(!em||!se)return msg('Preencha e-mail e senha.','e');$('#ok').disabled=true;
- const{error}=await sb.auth.signInWithPassword({email:em,password:se});$('#ok').disabled=false;if(error)return msg(/confirm/i.test(error.message)?'Confirme o e-mail primeiro. Veja a sua caixa de entrada.':'E-mail ou senha incorretos.','e');msg('','');mostra()});
-$('#esq').addEventListener('click',async()=>{const em=$('#email').value.trim();if(!em)return msg('Digite o e-mail e toque em Esqueci a senha.','e');const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.href});msg(error?'Não foi possível enviar agora.':'Enviamos um e-mail para criar uma nova senha.',error?'e':'o')});
+if(sb){
+if(/error_code=otp_expired|error_description=/.test(location.hash)){history.replaceState(null,'',limpa());msg('O link venceu ou já foi usado. Toque em Esqueci a senha para receber outro.','e')}
+sb.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY'){REC=true;$('#login').hidden=true;$('#conta').hidden=true;$('#nova').hidden=false}});
+if(REC){$('#login').hidden=true;$('#nova').hidden=false}
+mostra();
+const limpo=()=>$('#email').value.trim().toLowerCase();
+const falha=m=>/rate|too many|seconds/i.test(m)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/fetch|network|failed/i.test(m)?'Sem conexão com o servidor. Confira a internet e tente de novo.':null;
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const em=limpo(),se=$('#senha').value;$('#reenv').hidden=true;if(!em||!se)return msg('Preencha e-mail e senha.','e');$('#ok').disabled=true;
+ const{error}=await sb.auth.signInWithPassword({email:em,password:se});$('#ok').disabled=false;
+ if(error){if(/confirm/i.test(error.message)){$('#reenv').hidden=false;return msg('Confirme o e-mail primeiro. Veja a caixa de entrada e o spam, ou peça um novo e-mail abaixo.','e')}
+  return msg(falha(error.message)||(/invalid/i.test(error.message)?'E-mail ou senha incorretos. Use o olho para conferir a senha.':'Não foi possível entrar: '+error.message),'e')}
+ msg('','');mostra()});
+$('#reenv').addEventListener('click',async()=>{const em=limpo();if(!em)return msg('Digite o e-mail.','e');const{error}=await sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:limpa()}});msg(error?(falha(error.message)||'Não foi possível reenviar agora.'):'Enviamos de novo o e-mail de confirmação. Veja também o spam.',error?'e':'o')});
+$('#esq').addEventListener('click',async()=>{const em=limpo();if(!em)return msg('Digite o e-mail e toque em Esqueci a senha.','e');$('#esq').disabled=true;const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:limpa()});$('#esq').disabled=false;msg(error?(falha(error.message)||'Não foi possível enviar agora.'):'Se este e-mail tiver conta, enviamos um link para criar a nova senha. Veja também o spam.',error?'e':'o')});
+$('#fn').addEventListener('submit',async e=>{e.preventDefault();const a=$('#ns1').value,b=$('#ns2').value,er=$('#erro2'),t=(x,c)=>{er.className='msg '+c;er.textContent=x};
+ if(a.length<8)return t('A senha precisa ter pelo menos 8 caracteres.','e');if(a!==b)return t('As duas senhas são diferentes.','e');
+ $('#nsb').disabled=true;const{error}=await sb.auth.updateUser({password:a});$('#nsb').disabled=false;
+ if(error)return t(falha(error.message)||(/different|same/i.test(error.message)?'A nova senha precisa ser diferente da antiga.':'Não foi possível salvar a senha: '+error.message),'e');
+ REC=false;history.replaceState(null,'',limpa());t('','');msg('Senha alterada. Você já está dentro.','o');mostra()});
 $('#sair').addEventListener('click',async()=>{await sb.auth.signOut();mostra()})}
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});
 $('#inst').addEventListener('click',()=>{if(ev){ev.prompt();return}$('#dica').textContent=/iphone|ipad/i.test(navigator.userAgent)?'No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.':'No Android: abra o menu do Chrome (três pontinhos) e toque em Instalar app.'});
+
+(function(){var st=document.createElement('style');st.textContent='.pw{position:relative;margin-top:5px}.pw input{margin-top:0!important;padding-right:50px!important}.pw .eye{position:absolute!important;right:0;top:0;height:100%;width:48px!important;margin:0!important;padding:0!important;background:transparent!important;color:var(--mut)!important;border:0!important;display:flex!important;align-items:center;justify-content:center;border-radius:12px}.pw .eye svg{width:22px;height:22px}';document.head.appendChild(st);
+var A='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',F='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+window.pneOlho=function(i){if(!i||i.parentNode.className==='pw')return;var w=document.createElement('div');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);var b=document.createElement('button');b.type='button';b.className='eye';b.setAttribute('aria-label','Mostrar senha');b.setAttribute('aria-pressed','false');b.innerHTML=A;b.onclick=function(){var v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?F:A;b.setAttribute('aria-label',v?'Ocultar senha':'Mostrar senha');b.setAttribute('aria-pressed',v?'true':'false')};w.appendChild(b)};
+document.querySelectorAll('input[type=password]').forEach(window.pneOlho)})();
 </script></body></html>
