@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cadastro | Pé na Estrada</title>
+<meta name="theme-color" content="#1463ff"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#0b1020;--card:#121a33;--line:#26325a;--fg:#f1f4ff;--mut:#9aa6c9;--acc:#f1a94e;--blue:#1463ff;--err:#ff6b6b;--ok:#51cf66}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-bottom:14px}.logo img{width:40px;height:40px;border-radius:10px}
+h1{font-size:26px;line-height:1.15;margin:8px 0 6px}.sub{color:var(--mut);margin:0 0 18px}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px 14px 4px;margin:0 0 14px;min-width:0}
+legend{padding:0 8px;font-weight:700;color:var(--acc)}
+label{display:block;font-size:14px;color:var(--mut);margin:0 0 12px}
+input,select{display:block;width:100%;margin-top:5px;background:#0b1126;color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;min-width:0}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:2fr 1fr;gap:0 10px}
+@media(max-width:420px){.g2{grid-template-columns:1fr}}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--fg);font-size:14px}.chk input{width:auto;margin:3px 0 0}
+button{width:100%;background:var(--acc);color:#1a1200;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;cursor:pointer}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.msg{border-radius:12px;padding:12px;margin:0 0 14px;font-size:15px;display:none}.msg.e{display:block;background:#3a1620;border:1px solid var(--err)}.msg.o{display:block;background:#12301d;border:1px solid var(--ok)}.msg.a{display:block;background:#2e2610;border:1px solid var(--acc)}
+a{color:var(--acc)}small{color:var(--mut)}details{margin:0 0 14px;color:var(--mut);font-size:14px}
+</style></head><body><main>
+<div class="logo"><img src="icon-192.png" alt="">Pé na Estrada</div>
+<h1>Crie sua conta e teste grátis por 48 horas</h1>
+<p class="sub">Preencha uma vez. Depois é só entrar com e-mail e senha.</p>
+<div id="aviso" class="msg"></div>
+<form id="f" novalidate autocomplete="on">
+<fieldset><legend>Quem é você</legend>
+ <label>Tipo de cadastro<select id="tipo"><option value="PF">Pessoa física (CPF)</option><option value="PJ">Pessoa jurídica (CNPJ)</option></select></label>
+ <label id="razw" hidden>Razão social<input id="razao" maxlength="140"></label>
+ <label><span id="doclbl">CPF</span><input id="doc" inputmode="numeric" autocomplete="off" required maxlength="18"></label>
+ <label>Nome completo do responsável<input id="nome" autocomplete="name" required maxlength="120"></label>
+</fieldset>
+<fieldset><legend>Acesso</legend>
+ <label>E-mail (será o seu login)<input id="email" type="email" autocomplete="email" required maxlength="160"></label>
+ <div class="g2"><label>Senha (mínimo 8 caracteres)<input id="senha" type="password" autocomplete="new-password" minlength="8" required maxlength="72"></label>
+ <label>Repita a senha<input id="senha2" type="password" autocomplete="new-password" required maxlength="72"></label></div>
+ <label>WhatsApp com DDD<input id="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(75) 99999-9999" required maxlength="20"></label>
+</fieldset>
+<fieldset><legend>Endereço completo</legend>
+ <label>CEP<input id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" required maxlength="9"></label>
+ <label>Rua / avenida<input id="rua" autocomplete="address-line1" required maxlength="140"></label>
+ <div class="g2"><label>Número<input id="numero" autocomplete="off" required maxlength="12"></label><label>Complemento<input id="complemento" autocomplete="address-line2" maxlength="60"></label></div>
+ <label>Bairro<input id="bairro" required maxlength="80"></label>
+ <div class="g3"><label>Cidade<input id="cidade" autocomplete="address-level2" required maxlength="80"></label><label>UF<input id="uf" autocomplete="address-level1" required maxlength="2" style="text-transform:uppercase"></label></div>
+</fieldset>
+<fieldset><legend>Seu trabalho</legend>
+ <label>Artista ou banda<input id="artista" required maxlength="120"></label>
+ <label>Sua função no artista<select id="funcao" required><option value="">Escolha…</option><option>Produtor(a)</option><option>Tour manager</option><option>Road manager</option><option>Empresário(a) / manager</option><option>Assistente de produção</option><option>Músico(a) / artista</option><option>Técnico(a) de som</option><option>Técnico(a) de luz</option><option>Outra</option></select></label>
+ <label id="outraw" hidden>Qual função?<input id="outra" maxlength="60"></label>
+</fieldset>
+<details><summary>Termos e privacidade</summary><p>Usamos seus dados só para criar a sua conta, liberar o teste e o plano, e falar com você sobre o Pé na Estrada. Não vendemos seus dados. Você pode pedir a correção ou a exclusão da conta pelo WhatsApp de contato. Estes termos são um texto inicial e devem ser revisados por um advogado antes de vender.</p></details>
+<label class="chk"><input id="aceite" type="checkbox" required><span>Li e aceito os termos e a política de privacidade.</span></label>
+<div id="ts" style="margin:0 0 12px"></div>
+<div id="erro" class="msg"></div>
+<button id="enviar" type="submit">Criar conta e começar o teste</button>
+<p style="text-align:center"><small>Já tem conta? <a href="entrar.html">Entrar</a> · <a href="index.html">Voltar ao início</a></small></p>
+</form>
+<div id="pronto" class="msg"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* Preencha estes dois valores com os do seu projeto (Supabase > Project Settings > API). Use só a chave "anon public". NUNCA a "service_role". */
+const SUPABASE_URL='https://bzjejlacpidygsbitlrz.supabase.co';
+const SUPABASE_KEY='sb_publishable__x-uAXezw8-M-a38mP2oNw__Hkw-msh';
+const WHATSAPP='5575981122376';
+/* Verificação de humano (Cloudflare Turnstile, grátis): cole aqui a Site key. Vazio = desligado. */
+const TURNSTILE_SITEKEY='';
+const $=s=>document.querySelector(s),pronto=!/COLE_AQUI/.test(SUPABASE_URL+SUPABASE_KEY);
+let sb=null;try{if(pronto&&window.supabase)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+const av=$('#aviso');if(!sb){av.className='msg a';av.textContent=pronto?'Não consegui conectar ao servidor. Recarregue a página.':'O cadastro está sendo preparado e abre em breve. Fale com a gente no WhatsApp para pedir o teste.'}
+const cpfOk=d=>{if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+d[i]*(t+1-i);if((s*10%11)%10!==+d[t])return false}return true};
+const cnpjOk=d=>{if(d.length!==14||/^(\d)\1+$/.test(d))return false;const c=(n)=>{let s=0,p=n-7;for(let i=0;i<n;i++){s+=+d[i]*p--;if(p<2)p=9}const r=s%11;return r<2?0:11-r};return c(12)===+d[12]&&c(13)===+d[13]};
+window.__v={cpfOk,cnpjOk};
+const so=v=>String(v||'').replace(/\D/g,'');
+$('#cep').addEventListener('input',e=>{let d=so(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;if(d.length==8)achar(d)});
+async function achar(d){try{const r=await fetch('https://viacep.com.br/ws/'+d+'/json/');const j=await r.json();if(j&&!j.erro){const set=(i,v)=>{if(v&&!$(i).value)$(i).value=v};set('#rua',j.logradouro);set('#bairro',j.bairro);set('#cidade',j.localidade);set('#uf',j.uf)}}catch(e){}}
+const mask=()=>{const pj=$('#tipo').value==='PJ';let d=so($('#doc').value).slice(0,pj?14:11),o=d;if(!pj){o=d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}else{o=d.replace(/(\d{2})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2')}$('#doc').value=o};
+$('#doc').addEventListener('input',mask);
+$('#tipo').addEventListener('change',()=>{const pj=$('#tipo').value==='PJ';$('#doclbl').textContent=pj?'CNPJ':'CPF';$('#razw').hidden=!pj;$('#doc').value=''});
+let tsToken='';if(TURNSTILE_SITEKEY){const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=()=>window.turnstile.render('#ts',{sitekey:TURNSTILE_SITEKEY,callback:t=>tsToken=t,'expired-callback':()=>tsToken=''});document.head.appendChild(sc)}
+$('#funcao').addEventListener('change',e=>{$('#outraw').hidden=e.target.value!=='Outra'});
+function erro(t){const e=$('#erro');e.className='msg e';e.textContent=t;e.scrollIntoView({block:'center'})}
+$('#f').addEventListener('submit',async ev=>{ev.preventDefault();$('#erro').className='msg';
+ const v=k=>$('#'+k).value.trim();
+ if(!sb)return erro('O cadastro ainda não está disponível. Fale com a gente no WhatsApp.');
+ {const d=so(v('doc')),pj=$('#tipo').value==='PJ';if(pj?!cnpjOk(d):!cpfOk(d))return erro(pj?'Confira o CNPJ.':'Confira o CPF.');if(pj&&v('razao').length<3)return erro('Digite a razão social.')}
+ if(TURNSTILE_SITEKEY&&!tsToken)return erro('Confirme que você é uma pessoa.');
+ if(v('nome').split(/\s+/).length<2)return erro('Digite o nome completo.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))return erro('Confira o e-mail.');
+ if($('#senha').value.length<8)return erro('A senha precisa ter pelo menos 8 caracteres.');
+ if($('#senha').value!==$('#senha2').value)return erro('As duas senhas são diferentes.');
+ if(so(v('whatsapp')).length<10)return erro('Confira o WhatsApp com DDD.');
+ if(so(v('cep')).length!==8)return erro('Confira o CEP.');
+ for(const [k,n] of [['rua','a rua'],['numero','o número'],['bairro','o bairro'],['cidade','a cidade'],['artista','o artista ou banda']])if(!v(k))return erro('Preencha '+n+'.');
+ if(!/^[A-Za-z]{2}$/.test(v('uf')))return erro('Confira a UF (2 letras).');
+ let fn=v('funcao');if(!fn)return erro('Escolha a sua função.');if(fn==='Outra'){fn=v('outra');if(!fn)return erro('Escreva a sua função.')}
+ if(!$('#aceite').checked)return erro('Marque o aceite dos termos.');
+ const b=$('#enviar');b.disabled=true;b.textContent='Criando…';
+ const dados={tipo:$('#tipo').value,documento:so(v('doc')),razao_social:$('#tipo').value==='PJ'?v('razao'):'',nome:v('nome'),whatsapp:so(v('whatsapp')),cep:so(v('cep')),rua:v('rua'),numero:v('numero'),complemento:v('complemento'),bairro:v('bairro'),cidade:v('cidade'),uf:v('uf').toUpperCase(),artista:v('artista'),funcao:fn,aceite_em:new Date().toISOString()};
+ try{const{data,error}=await sb.auth.signUp({email:v('email'),password:$('#senha').value,options:{data:dados,captchaToken:tsToken||undefined,emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,'')+'entrar.html'}});
+  if(error){b.disabled=false;b.textContent='Criar conta e começar o teste';return erro(/registered|already/i.test(error.message)?'Este e-mail já tem conta. Use Entrar.':'Não foi possível criar a conta: '+error.message)}
+  $('#f').hidden=true;const p=$('#pronto');p.className='msg o';
+  p.innerHTML='<b>Conta criada!</b><br>Enviamos um e-mail para <b></b>. Abra e toque no link para confirmar. Depois chame a gente no WhatsApp para receber o código do seu teste de 48 horas.<br><br><a href="https://wa.me/5575981122376?text=Ol%C3%A1!%20Acabei%20de%20me%20cadastrar%20e%20quero%20o%20meu%20c%C3%B3digo%20de%20teste%20de%2048%20horas." target="_blank" rel="noopener">Pedir meu código no WhatsApp</a> · <a href="entrar.html">Entrar</a>';
+  p.querySelector('b:nth-of-type(2)').textContent=v('email');
+ }catch(e){b.disabled=false;b.textContent='Criar conta e começar o teste';erro('Sem conexão com o servidor. Tente de novo.')}
+});
+</script></body></html>
