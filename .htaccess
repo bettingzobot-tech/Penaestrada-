@@ -1,0 +1,25 @@
+# Pé na Estrada: configuração para hospedagem Apache/LiteSpeed (ex.: Hostinger).
+# O GitHub Pages ignora este arquivo. Cada bloco só vale se o módulo existir.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+<IfModule mod_mime.c>
+AddType application/manifest+json .webmanifest
+AddType text/javascript .js
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "^(sw\.js|index\.html|app\.html|entrar\.html|cadastro\.html|admin\.html|manifest\.webmanifest)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+<FilesMatch "\.(png|jpg|jpeg|svg|ico)$">
+Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+DirectoryIndex index.html
+Options -Indexes
