@@ -1,0 +1,24 @@
+PÉ NA ESTRADA - SITE PRONTO PARA PUBLICAR
+
+Arquivos:
+  index.html  = página de vendas (endereço principal)
+  app.html    = o aplicativo (os clientes abrem por aqui)
+  exemplo.jpg = imagem de exemplo da página de vendas
+
+PUBLICAR EM 2 MINUTOS (Netlify, grátis):
+  1. Entre em app.netlify.com/drop (crie a conta grátis).
+  2. Arraste esta PASTA inteira para a página.
+  3. Ele gera um link do tipo https://nome-aleatorio.netlify.app
+  4. Em Site configuration > Change site name, escolha um nome (ex: penaestrada).
+  Links finais:
+     vendas: https://SEUNOME.netlify.app
+     app:    https://SEUNOME.netlify.app/app.html
+
+Alternativas grátis: Cloudflare Pages (Upload assets) ou GitHub Pages.
+Domínio próprio (ex: penaestrada.com.br): compre no Registro.br e ligue em Domain management do Netlify.
+
+VENDER:
+  O cliente pede o teste pelo WhatsApp e recebe um código de codigos-de-teste-48h.txt (vale 48 horas).
+  Depois, ele paga (Pix ou link) e você manda um código do arquivo codigos-de-acesso.txt.
+  Cada código libera 30 dias. Para planos maiores, envie vários códigos
+  (semestral = 6 códigos, anual = 12) ou peça para gerar códigos de 180/365 dias.

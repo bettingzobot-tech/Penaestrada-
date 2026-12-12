@@ -85,9 +85,15 @@ window.PNE_T=function(){try{const{L}=calcPro();return !!(L&&L.d&&L.d<=2)}catch(e
 window.pneU=function(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const j=JSON.parse(localStorage.getItem(k)||'null'),u=j&&(j.user||(j.currentSession&&j.currentSession.user));if(u&&u.id)return{id:u.id,email:String(u.email||'').toLowerCase()}}}}catch(e){}return null};
 const pneU=window.pneU;
 const SB_URL='https://bzjejlacpidygsbitlrz.supabase.co',SB_KEY='sb_publishable__x-uAXezw8-M-a38mP2oNw__Hkw-msh';
-let sbc=null;function sbcli(){if(!sbc&&window.supabase){try{sbc=window.supabase.createClient(SB_URL,SB_KEY);sbc.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){try{localStorage.removeItem('pne_srv')}catch(x){}location.replace('entrar.html')}})}catch(e){}}return sbc}
+let sbc=null;function sbcli(){if(!sbc&&window.supabase){try{sbc=window.supabase.createClient(SB_URL,SB_KEY);sbc.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){try{localStorage.removeItem('pne_srv');localStorage.removeItem('pne_avisos')}catch(x){}location.replace('entrar.html')}})}catch(e){}}return sbc}
 const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function sincroniza(){const U=pneU();if(!U||!navigator.onLine)return;const c=sbcli();if(!c)return;try{const r=await c.from('perfis').select('nome,teste_ate,plano_ate').eq('id',U.id).maybeSingle();if(r.error)return;if(!r.data){localStorage.removeItem('pne_srv')}else{localStorage.setItem('pne_srv',JSON.stringify({uid:U.id,email:U.email,nome:r.data.nome||'',teste_ate:r.data.teste_ate,plano_ate:r.data.plano_ate,chk:Date.now()}))}calcPro();try{pintaConta()}catch(x){}pneBar()}catch(e){}}
+async function sincroniza(){const U=pneU();if(!U||!navigator.onLine)return;const c=sbcli();if(!c)return;try{const r=await c.from('perfis').select('nome,teste_ate,plano_ate').eq('id',U.id).maybeSingle();if(r.error)return;if(!r.data){localStorage.removeItem('pne_srv');localStorage.removeItem('pne_avisos')}else{localStorage.setItem('pne_srv',JSON.stringify({uid:U.id,email:U.email,nome:r.data.nome||'',teste_ate:r.data.teste_ate,plano_ate:r.data.plano_ate,chk:Date.now()}))}calcPro();try{pintaConta()}catch(x){}pneBar();buscaAvisos(c)}catch(e){}}
+
+async function buscaAvisos(c){try{const r=await c.from('avisos').select('id,titulo,texto,tipo').order('criado_em',{ascending:false}).limit(5);if(r.error)return;localStorage.setItem('pne_avisos',JSON.stringify(r.data||[]));mostraAviso()}catch(e){}}
+function mostraAviso(){try{let L=[];try{L=JSON.parse(localStorage.getItem('pne_avisos')||'[]')}catch(e){}let V=[];try{V=JSON.parse(localStorage.getItem('pne_vistos')||'[]')}catch(e){}const a=L.find(x=>x&&!V.includes(x.id));let b=document.getElementById('pneAv');if(!a){if(b)b.remove();return}
+if(!b){b=document.createElement('div');b.id='pneAv';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:70;background:#1f2937;color:#fff;border-radius:10px;padding:10px 12px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 4px 16px #0006;display:flex;gap:10px;align-items:flex-start';document.body.appendChild(b)}
+b.textContent='';const t=document.createElement('div');t.style.flex='1';const h=document.createElement('b');h.textContent=String(a.titulo).slice(0,120);const p=document.createElement('div');p.textContent=String(a.texto).slice(0,1000);t.append(h,p);const x=document.createElement('button');x.type='button';x.textContent='Fechar';x.style.cssText='background:#fff;color:#111;border:0;border-radius:6px;padding:6px 10px;font-size:13px';x.onclick=()=>{V.push(a.id);try{localStorage.setItem('pne_vistos',JSON.stringify(V.slice(-50)))}catch(e){}mostraAviso()};b.append(t,x)}catch(e){}}
+window.PNE_avisos=mostraAviso;
 window.PNE_sync=sincroniza;
 if(/^https?:/.test(location.protocol)&&!pneU())location.replace('entrar.html');
 window.licHTML=function(){const{ass,L,rel}=calcPro(),t=PNE_T(),dias=ass?Math.ceil((L.ate-Date.now())/MS):0;
@@ -108,7 +114,7 @@ else{const ms=L.ate-Date.now(),dias=Math.ceil(ms/MS);if(PNE_T())msg='Teste grát
 if(!msg){b.style.display='none';return}b.style.display='flex';b.textContent='';const s=document.createElement('span');s.textContent=msg;const k=document.createElement('button');k.textContent=btn;k.dataset.a='irconta';k.style.cssText='border:0;border-radius:10px;padding:8px 12px;font:800 13px system-ui;background:#1a1200;color:#fff;white-space:nowrap';b.append(s,k)}
 window.PNE_bar=pneBar;
 let ultimoAviso=0;const avisa=()=>{if(Date.now()-ultimoAviso>2500){ultimoAviso=Date.now();say('Modo visualização. Ative a licença ou compre um plano na aba Conta.')}};
-const PERMITE='[data-tab],[data-a=licativar],[data-a=licpedir],[data-a=sair],[data-a=pnecomprar],[data-a=copiapix],[data-a=instalar],[data-a=irconta],#plano,#pneBar,.pne-ok,#lic,a[href^="https://wa.me"]';
+const PERMITE='[data-tab],[data-a=licativar],[data-a=licpedir],[data-a=sair],[data-a=pnecomprar],[data-a=copiapix],[data-a=instalar],[data-a=irconta],#plano,#pneBar,#pneAv,.pne-ok,#lic,a[href^="https://wa.me"]';
 document.addEventListener('click',e=>{const{ass}=calcPro();if(ass)return;const t=e.target;if(!t.closest)return;if(t.closest(PERMITE))return;const lb=t.closest('label');if(lb&&lb.querySelector('#lic'))return;if(t.closest('button,a,[data-a],input,select,textarea,label,summary,[role=button],canvas')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();avisa()}},true);
 document.addEventListener('focusin',e=>{const{ass}=calcPro();if(ass)return;const t=e.target;if(t&&t.matches&&t.matches('input,textarea,select')&&t.id!=='lic'){t.blur();avisa()}},true);
 document.addEventListener('keydown',e=>{const{ass}=calcPro();if(ass)return;const t=e.target;if(t&&t.matches&&t.matches('textarea,[contenteditable]')){e.preventDefault()}},true);
@@ -116,7 +122,7 @@ function zapMsg(t){window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t
 let evInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();evInst=e});
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
 if(a==='irconta'){tab('conta');return}
-if(a==='sair'){try{const c=sbcli();if(c)await c.auth.signOut()}catch(x){}try{localStorage.removeItem('pne_srv')}catch(x){}location.replace('entrar.html');return}
+if(a==='sair'){try{const c=sbcli();if(c)await c.auth.signOut()}catch(x){}try{localStorage.removeItem('pne_srv');localStorage.removeItem('pne_avisos')}catch(x){}location.replace('entrar.html');return}
 if(a==='instalar'){if(evInst){evInst.prompt();return}const d=document.getElementById('instdica');if(d)d.textContent=/iphone|ipad/i.test(navigator.userAgent)?' No iPhone: toque em Compartilhar e em Adicionar à Tela de Início.':' No Android: menu do Chrome (três pontinhos) e Instalar app.';return}
 if(a==='licpedir'){zapMsg('Olá! Preciso de ajuda com o Pé na Estrada.');return}
 if(a==='pnecomprar'){const p=PLANOS.find(x=>x[0]===t.dataset.plano);if(!p)return;const box=document.getElementById('pixbox');
@@ -138,7 +144,7 @@ if(a==='licativar'){const raw=(document.getElementById('lic').value||'').trim();
  try{localStorage.setItem('pne_lic',JSON.stringify({h,ate:agora+dias*MS,d:dias}));used.push(h);localStorage.setItem('pne_used',JSON.stringify(used))}catch(x){}
  say(dias<=2?'Código ativado. Teste liberado por 48 horas.':'Código ativado. Plano liberado por '+dias+' dias.');pintaConta();pneBar()}
 });
-addEventListener('load',()=>{pneBar();setInterval(pneBar,6e4);sbcli();sincroniza();setInterval(sincroniza,18e5);addEventListener('online',sincroniza)});
+addEventListener('load',()=>{pneBar();mostraAviso();setInterval(pneBar,6e4);sbcli();sincroniza();setInterval(sincroniza,18e5);addEventListener('online',sincroniza)});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 })();

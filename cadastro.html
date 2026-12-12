@@ -51,6 +51,7 @@ a{color:var(--acc)}small{color:var(--mut)}details{margin:0 0 14px;color:var(--mu
 </fieldset>
 <details><summary>Termos e privacidade</summary><p>Usamos seus dados só para criar a sua conta, liberar o teste e o plano, e falar com você sobre o Pé na Estrada. Não vendemos seus dados. Você pode pedir a correção ou a exclusão da conta pelo WhatsApp de contato. Estes termos são um texto inicial e devem ser revisados por um advogado antes de vender.</p></details>
 <label class="chk"><input id="aceite" type="checkbox" required><span>Li e aceito os termos e a política de privacidade.</span></label>
+<label class="chk"><input id="novid" type="checkbox"><span>Quero receber novidades e promoções do Pé na Estrada (opcional).</span></label>
 <div id="ts" style="margin:0 0 12px"></div>
 <div id="erro" class="msg"></div>
 <button id="enviar" type="submit">Criar conta e começar o teste</button>
@@ -97,7 +98,7 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();$('#erro').clas
  let fn=v('funcao');if(!fn)return erro('Escolha a sua função.');if(fn==='Outra'){fn=v('outra');if(!fn)return erro('Escreva a sua função.')}
  if(!$('#aceite').checked)return erro('Marque o aceite dos termos.');
  const b=$('#enviar');b.disabled=true;b.textContent='Criando…';
- const dados={tipo:$('#tipo').value,documento:so(v('doc')),razao_social:$('#tipo').value==='PJ'?v('razao'):'',nome:v('nome'),whatsapp:so(v('whatsapp')),cep:so(v('cep')),rua:v('rua'),numero:v('numero'),complemento:v('complemento'),bairro:v('bairro'),cidade:v('cidade'),uf:v('uf').toUpperCase(),artista:v('artista'),funcao:fn,aceite_em:new Date().toISOString()};
+ const dados={tipo:$('#tipo').value,documento:so(v('doc')),razao_social:$('#tipo').value==='PJ'?v('razao'):'',nome:v('nome'),whatsapp:so(v('whatsapp')),cep:so(v('cep')),rua:v('rua'),numero:v('numero'),complemento:v('complemento'),bairro:v('bairro'),cidade:v('cidade'),uf:v('uf').toUpperCase(),artista:v('artista'),funcao:fn,aceite_em:new Date().toISOString(),aceita_novidades:$('#novid').checked?'true':'false'};
  try{const{data,error}=await sb.auth.signUp({email:v('email'),password:$('#senha').value,options:{data:dados,captchaToken:tsToken||undefined,emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,'')+'entrar.html'}});
   if(error){b.disabled=false;b.textContent='Criar conta e começar o teste';return erro(/registered|already/i.test(error.message)?'Este e-mail já tem conta. Use Entrar.':'Não foi possível criar a conta: '+error.message)}
   $('#f').hidden=true;const p=$('#pronto');p.className='msg o';

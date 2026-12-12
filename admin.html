@@ -24,6 +24,16 @@ small,.m{color:var(--mut)}a{color:var(--acc)}.ac{display:flex;gap:6px;flex-wrap:
 <div class="bar"><input id="q" type="search" placeholder="Buscar por nome, e-mail, artista ou documento"><button id="rec" class="s" type="button">Atualizar</button><button id="csv" class="s" type="button">Baixar CSV</button><button id="sair" class="s" type="button">Sair</button></div>
 <div class="tw"><table><thead><tr><th>Cliente</th><th>Documento</th><th>Contato</th><th>Artista e função</th><th>Cadastro</th><th>Teste até</th><th>Plano até</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="tb"></tbody></table></div>
 <p><small>Antes de liberar, confira no comprovante do Pix se o nome e o CPF ou CNPJ do pagador são os do cadastro. Os dados dos clientes só aparecem para o administrador.</small></p>
+<h2 style="margin-top:28px;font-size:18px">Comunicados dentro do app</h2>
+<p><small>Aviso: aparece para todos os clientes. Promoção: só aparece para quem marcou "Quero receber novidades e promoções" no cadastro.</small></p>
+<form id="avf" class="bar" style="flex-wrap:wrap">
+<input id="avt" maxlength="120" placeholder="Título" required>
+<select id="avtp"><option value="aviso">Aviso (todos)</option><option value="promo">Promoção (só quem aceitou)</option></select>
+<input id="avd" type="number" min="1" max="365" value="7" title="Dias no ar" style="width:90px">
+<textarea id="avx" maxlength="1000" rows="3" placeholder="Texto (até 1000 caracteres)" required style="flex:1 1 100%"></textarea>
+<button class="s" type="submit">Publicar</button>
+</form>
+<div id="avl"></div>
 </section>
 </main>
 <script src="supabase.min.js"></script>
@@ -78,11 +88,30 @@ async function carrega(){
 }
 function csvCel(v){let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $('#csv').onclick=()=>{
-  const cols=['nome','email','tipo','documento','razao_social','whatsapp','cep','rua','numero','complemento','bairro','cidade','uf','artista','funcao','criado_em','teste_ate','plano_ate'];
+  const cols=['nome','email','tipo','documento','razao_social','whatsapp','cep','rua','numero','complemento','bairro','cidade','uf','artista','funcao','aceita_novidades','criado_em','teste_ate','plano_ate'];
   const txt=[cols.join(',')].concat(LINHAS.map(r=>cols.map(c=>csvCel(r[c])).join(','))).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));a.download='clientes-pe-na-estrada.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
 $('#q').oninput=render;$('#rec').onclick=()=>{ARMADO=null;aviso('');carrega()};
 $('#sair').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.replace('entrar.html')};
+
+async function carregaAv(){
+  const x=await sb.from('avisos').select('*').order('criado_em',{ascending:false}).limit(50);
+  const l=$('#avl');l.textContent='';
+  if(x.error){l.textContent='Não foi possível carregar os comunicados: '+x.error.message;return}
+  for(const r of x.data||[]){
+    const d=document.createElement('div');d.style.cssText='border:1px solid #ccc;border-radius:8px;padding:8px 10px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    const t=document.createElement('span');t.style.flex='1 1 240px';
+    const vivo=r.ativo&&(!r.ate||new Date(r.ate)>new Date());
+    t.textContent=(r.tipo==='promo'?'[Promoção] ':'[Aviso] ')+r.titulo+' ('+(vivo?'no ar':'encerrado')+(r.ate?', até '+new Date(r.ate).toLocaleDateString('pt-BR'):'')+')';
+    d.append(t);
+    if(vivo){const b=document.createElement('button');b.type='button';b.className='s';b.textContent='Encerrar';b.onclick=async()=>{const u=await sb.from('avisos').update({ativo:false}).eq('id',r.id);if(u.error)return aviso('Erro: '+u.error.message);carregaAv()};d.append(b)}
+    l.append(d)}
+}
+$('#avf').onsubmit=async e=>{e.preventDefault();
+  const dias=Math.max(1,Math.min(365,parseInt($('#avd').value)||7));
+  const x=await sb.from('avisos').insert({titulo:$('#avt').value.trim(),texto:$('#avx').value.trim(),tipo:$('#avtp').value,ate:new Date(Date.now()+dias*864e5).toISOString()});
+  if(x.error)return aviso('Não foi possível publicar: '+x.error.message);
+  $('#avf').reset();$('#avd').value=7;aviso('Comunicado publicado.','o');carregaAv()};
 (async()=>{
   if(!window.supabase){$('#sem').hidden=false;$('#semt').textContent='Não foi possível carregar o painel.';return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -90,6 +119,6 @@ $('#sair').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.repl
   if(!s.data||!s.data.session){$('#sem').hidden=false;return}
   const a=await sb.rpc('eh_admin');
   if(a.error||a.data!==true){$('#sem').hidden=false;$('#semt').textContent='Esta conta não tem permissão de administrador.';return}
-  $('#pnl').hidden=false;await carrega();
+  $('#pnl').hidden=false;await carrega();carregaAv();
 })();
 </script></body></html>
