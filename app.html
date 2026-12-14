@@ -86,7 +86,7 @@ Pé na Estrada</div><button id="chipc" data-tab="conta" aria-label="Minha conta"
 <label>Título do mês (calendário)<select id="ag-mfmt"><option value="nome">Nome do mês (Dezembro)</option><option value="num">Mês e ano (12/2026)</option></select></label>
 <label>Artista ou banda<input id="ag-art" autocomplete="off"></label></div>
 <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input id="ag-livres" type="checkbox" style="width:auto;margin:0">Mostrar dias livres</label></div>
-<div id="ag-pgw" hidden style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button data-ag="pgprev" aria-label="Parte anterior">◀</button><span id="ag-pg" style="font-size:13px;color:var(--mut)"></span><button data-ag="pgnext" aria-label="Próxima parte">▶</button><button data-ag="todas">Baixar todas as partes</button></div><canvas id="ag-cv" width="1080" height="1400" aria-label="Prévia da agenda"></canvas>
+<canvas id="ag-cv" width="1080" height="1400" aria-label="Prévia da agenda"></canvas>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button data-ag="png" class="p">Baixar imagem</button><button data-ag="copiar">Copiar para WhatsApp</button></div></section>
 <section data-p="palco" hidden><div class="hero"><h1>Mapa de palco</h1><p>Compare o rider do artista com os equipamentos do local e veja o que atende, o que falta e o que precisa confirmar.</p></div>
 <div class="card"><b>1. Rider do artista (editável)</b><p class="pc-d">Um item por linha, no formato: Item | exigido. Exemplos: Cabo XLR | 20, Cobertura | sim, Palco | 8 x 6 x 5 m, Resposta de subgrave | 35 Hz.</p><textarea id="pc-rider" rows="10" spellcheck="false" aria-label="Rider do artista, um item por linha"></textarea><div class="bar"><button data-pc="modelo">Restaurar rider modelo</button><button data-pc="ridpdf">Baixar PDF do rider</button></div></div>
@@ -886,7 +886,7 @@ const AG_TIT=['stack','mix','badge','tape','serif','outline','bigbg','spaced','e
 const AG_TH={stack:270,mix:270,badge:290,tape:290,serif:250,outline:260,bigbg:290,spaced:190,extrude:290,script:270,mini:110};
 const AG_LR={chip:[56,96],bar:[54,84],card:[92,128],rows:[64,96],dots:[44,62],blocks:[58,86],plain:[48,76],dense:[36,56],box:[78,110],pill:[54,80],tag:[66,100]},AG_LW={chip:340,bar:340,card:560,rows:380,dots:380,blocks:340,plain:300,dense:300,box:440,pill:380,tag:420};
 function agReceita(lay,v,seed){const b=Object.assign({},(AG_PRE[lay]||AG_PRE.duochips)[1]);if(!v)return b;const r=agRng((seed|0)*7+3),pk=a=>a[Math.floor(r()*a.length)];b.title=pk(AG_TIT);b.list=pk(AG_LISTS);b.comp=pk(['A','B','C','D','E','F','G']);b.bg=pk(AG_BGS);b.cols=r()<.5?2:1;b.box=r()<.2?1:0;const d=[pk(AG_DECO)];if(r()<.5)d.push(pk(AG_DECO));b.deco=[...new Set(d)];b.sub=r()<.5?'mes':'tipo';return b}
-function agLayout(rec,W,H,n){const hdr=150,fb=H-130,th=AG_TH[rec.title]||260,pf=Math.max(.27,Math.min(.44,.5-.017*n));let T,L,P=null;const cm=rec.comp;
+function agLayout(rec,W,H,n,ts){ts=ts||1;const hdr=150,fb=H-130,th=Math.round((AG_TH[rec.title]||260)*ts),pf=Math.max(ts<1?.2:.27,Math.min(.44,.5-.017*n))*(ts<1?.8:1);let T,L,P=null;const cm=rec.comp;
  if(cm=='B'){const py=Math.round(H*(1-pf));P={x:0,y:py,w:W,h:H-py,fade:'t'};T={x:60,y:hdr,w:W-120,h:th,al:'c'};L={x:60,y:hdr+th+10,w:W-120,h:py-(hdr+th+10)-6}}
  else if(cm=='A'){const ph=Math.round(H*Math.min(.5,pf+.08));P={x:0,y:0,w:W,h:ph,fade:'b'};const ty=Math.max(hdr-20,ph-Math.round(th*.45));T={x:60,y:ty,w:W-120,h:th,al:'c'};L={x:60,y:ty+th+10,w:W-120,h:fb-(ty+th+10)}}
  else if(cm=='C'){P={x:Math.round(W*.46),y:0,w:Math.round(W*.54),h:H,fade:'l'};T={x:50,y:hdr,w:Math.round(W*.6),h:th,al:'l'};L={x:50,y:hdr+th+10,w:Math.round(W*.54),h:fb-(hdr+th+10)}}
@@ -958,7 +958,9 @@ function agDesenha2(cv){
  const K={c,W,H,R,b1,b2,ink,ac,ac2,on,claro,F,T,fit,SCR,SCRF,UP,dd:d=>String(d).padStart(2,'0'),mo:e=>AG_MES[e.mes].slice(0,3).toUpperCase(),wd:e=>AG_SEMC[e.wd].toUpperCase(),cu:e=>e.tipo=='outro'?UP(e.cidade):UP(e.cidade)+(e.uf?' - '+e.uf:''),
   mut:claro?'rgba(0,0,0,.6)':'rgba(255,255,255,.75)',bf:claro?'rgba(255,255,255,.78)':'rgba(0,0,0,.62)',bt:claro?ink:'#ffffff',bm:claro?'rgba(0,0,0,.6)':'rgba(255,255,255,.7)',
   li:ink,lm:claro?'rgba(0,0,0,.6)':'rgba(255,255,255,.75)',t1:'AGENDA',t2:rec.sub=='mes'?UP(mesN):(vis?'SEMANAL':'MENSAL'),mes:UP(mesN),sc:vis?'da semana':(rec.sub=='mes'?mesN.toLowerCase():'do mês')};
- const LY=agLayout(rec,W,H,n);if(rec.box){K.li='#ffffff';K.lm='rgba(255,255,255,.7)'}if(rec.comp=='F'){const h=ac2.replace('#',''),lu=(parseInt(h.slice(0,2),16)*.299+parseInt(h.slice(2,4),16)*.587+parseInt(h.slice(4,6),16)*.114)/255;if(lu>.6){K.li='#111111';K.lm='rgba(0,0,0,.62)'}else{K.li='#ffffff';K.lm='rgba(255,255,255,.78)'}K.bf='rgba(0,0,0,.18)';K.bt=K.li;K.bm=K.lm}if(rec.deco.includes('prox'))LY.L.h-=95;
+ let lk=AG_LR[rec.list]?rec.list:'chip',rmin0,rmax,LY,cols=1,rmin=26,achou=false;const MC={card:2,box:2,tag:2,rows:2};
+ for(const lkc of [lk,'bar','dense']){const [a0,b0]=AG_LR[lkc];for(const ts of [1,.72,.5]){const LYt=agLayout(rec,W,H,n,ts);if(rec.deco.includes('prox'))LYt.L.h-=95;const L0=LYt.L;for(let cl=(lkc==lk?rec.cols:1);cl<=(MC[lkc]||3)&&!achou;cl++)for(const sc of [1,.8,.65]){const mn=Math.max(26,a0*sc),wmin=AG_LW[lkc]*Math.min(1,sc+.25);if(Math.floor((L0.w+24)/(wmin+24))<cl)continue;if(cl*Math.floor(L0.h/mn)>=n){cols=cl;rmin=mn;achou=true;lk=lkc;rmin0=a0;rmax=b0;LY=LYt;break}}if(achou)break}if(achou)break}
+ if(!achou){lk='dense';[rmin0,rmax]=AG_LR.dense;LY=agLayout(rec,W,H,n,.5);if(rec.deco.includes('prox'))LY.L.h-=95;cols=3;rmin=26}if(rec.box){K.li='#ffffff';K.lm='rgba(255,255,255,.7)'}if(rec.comp=='F'){const h=ac2.replace('#',''),lu=(parseInt(h.slice(0,2),16)*.299+parseInt(h.slice(2,4),16)*.587+parseInt(h.slice(4,6),16)*.114)/255;if(lu>.6){K.li='#111111';K.lm='rgba(0,0,0,.62)'}else{K.li='#ffffff';K.lm='rgba(255,255,255,.78)'}K.bf='rgba(0,0,0,.18)';K.bt=K.li;K.bm=K.lm}
  AG_BG_F[rec.bg]?AG_BG_F[rec.bg](K):AG_BG_F.dark(K);
  const fotos=C.foto=='none'?[]:AG_IMG.fotos,modo=C.foto=='none'?'orig':C.foto,f0=fotos.length?fotos[C.seed%fotos.length]:null,f1=fotos.length>1?fotos[(C.seed+1)%fotos.length]:null,P=LY.P;
  if(P){c.save();if(P.card){c.fillStyle=ac2;agRR(c,P.card.x,P.card.y,P.card.w,P.card.h,34);c.fill()}if(P.round){agRR(c,P.x,P.y,P.w,P.h,P.round);c.clip()}
@@ -973,7 +975,7 @@ function agDesenha2(cv){
  if(AG_IMG.logoArt)agContem(c,AG_IMG.logoArt,T0.x,34,T0.w,96,T0.al=='l'?'l':'c');else if(art)T(art,hx,96,F(fit(art,T0.w,58,22,'800'),'800'),ink,T0.al=='l'?'left':'center','rgba(0,0,0,.35)');
  (AG_TIT_F[rec.title]||AG_TIT_F.stack)(K,T0);
  // lista
- const L=LY.L,lk=AG_LR[rec.list]?rec.list:'chip',[rmin,rmax]=AG_LR[lk];let cols=Math.max(1,Math.min(rec.cols,Math.floor((L.w+24)/(AG_LW[lk]+24)))),rowsMax=Math.max(1,Math.floor(L.h/rmin)),cap=cols*rowsMax,PG=Math.max(1,Math.ceil(n/cap)),PI=Math.min(AG_PAG,PG-1),E=ALL.slice(PI*cap,(PI+1)*cap);
+ const L=LY.L,cap=Math.max(n,1),PG=1,PI=0,E=ALL.slice(0,Math.max(n,0));
  if(rec.box&&E.length){c.fillStyle='rgba(0,0,0,.8)';agRR(c,L.x-16,L.y-12,L.w+32,L.h+24,18);c.fill()}
  if(!E.length){T('Cole a agenda para ver os shows aqui.',L.x+L.w/2,L.y+80,F(34,'700'),K.mut,'center')}
  else{const gap=26,cw=(L.w-gap*(cols-1))/cols,per=Math.ceil(E.length/cols),rh=Math.min(rmax,L.h/per),draw=AG_LIST_F[lk];E.forEach((e,i)=>{const col=Math.floor(i/per),row=i%per;draw(K,e,L.x+col*(cw+gap),L.y+row*rh,cw,rh)})}
