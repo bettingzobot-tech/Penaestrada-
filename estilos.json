@@ -1,0 +1,59 @@
+{
+ "versao": 1,
+ "atualizado": "2026-12-14",
+ "paletas": {
+  "neonrosa": [
+   "#101010",
+   "#1d1d1d",
+   "#ffffff",
+   "#ff2e93",
+   "#111111",
+   "#f4ff3d"
+  ],
+  "verdeacid": [
+   "#06140c",
+   "#0e3a22",
+   "#ffffff",
+   "#b6ff3b",
+   "#06140c",
+   "#3dffb0"
+  ]
+ },
+ "nomes": {
+  "neonrosa": "Neon rosa",
+  "verdeacid": "Verde ácido"
+ },
+ "claras": [],
+ "modelos": {
+  "neonpop": [
+   "Neon pop",
+   {
+    "bg": "rays",
+    "comp": "E",
+    "title": "extrude",
+    "sub": "tipo",
+    "list": "pill",
+    "cols": 1,
+    "deco": [
+     "stars"
+    ],
+    "cores": "neonrosa"
+   }
+  ],
+  "verdeshow": [
+   "Verde ácido",
+   {
+    "bg": "dark",
+    "comp": "A",
+    "title": "outline",
+    "sub": "mes",
+    "list": "blocks",
+    "cols": 2,
+    "deco": [
+     "vig"
+    ],
+    "cores": "verdeacid"
+   }
+  ]
+ }
+}
