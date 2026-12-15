@@ -1159,7 +1159,7 @@ let MERGE=false;
 function apply(o,keep){if(MERGE&&!keep&&D.shows.length&&(!o.artista||!D.artista||String(o.artista).toLowerCase()==D.artista.toLowerCase())){const ch=s=>(String(s.data||'').trim()+'|'+String(s.cidade||'').trim()).toLowerCase(),ja=new Set(D.shows.map(ch)),novos=(o.shows||[]).filter(s=>!ja.has(ch(s)));D.shows.push(...novos);if(!D.artista&&o.artista)D.artista=o.artista;if(!D.origem&&o.origem)D.origem=o.origem;D.shows.sort((a,b)=>{const x=dt(a.data),y=dt(b.data);return x===null||y===null?0:x-y});save();all();say(novos.length?`Incluí ${novos.length} ${novos.length==1?'show':'shows'} no cronograma atual.`:'Esses shows já estão no cronograma.');return}
 if(!keep){const qa=($('#qa')||{}).value,qo=($('#qo')||{}).value;if(!o.artista&&qa&&qa.trim())o.artista=qa.trim();if(!o.origem&&qo&&qo.trim())o.origem=qo.trim()}const base=keep?D:novo(),igual=lib.filter(x=>x.artista&&x.artista.toLowerCase()==String(o.artista).toLowerCase()),old=igual.find(x=>x.logo)||igual[0];if(!keep){if(old)Object.assign(base,{tema:old.tema,layout:old.layout,logo:old.logo,foto:old.foto||'',fotoOp:old.fotoOp,fotoPos:old.fotoPos,fotoPb:old.fotoPb,origem:old.origem||''});if(!D.shows.length&&D.logo)base.logo=D.logo;if(!D.shows.length&&D.foto&&!base.foto)Object.assign(base,{foto:D.foto,fotoOp:D.fotoOp,fotoPos:D.fotoPos,fotoPb:D.fotoPb})}
 if(o.origem)base.origem=String(o.origem);
-const str=v=>Array.isArray(v)?v.join('\n'):String(v??'');base.artista=str(o.artista);base.aviso=str(o.aviso);base.shows=o.shows.map((s,i)=>{const q=Object.fromEntries(Object.keys(F).map(k=>[k,str(s[k])])),p=keep&&D.shows[i];if(p&&p.viagemEst&&p.viagem==q.viagem)q.viagemEst=true;return q});if(!keep&&o.shows.length>3)base.layout=L[2];D=base;save();all();tab('visual')}
+const str=v=>Array.isArray(v)?v.join('\n'):String(v??'');base.artista=str(o.artista);base.aviso=str(o.aviso);base.shows=o.shows.map((s,i)=>{const q=Object.fromEntries(Object.keys(F).map(k=>[k,str(s[k])])),p=keep&&D.shows[i];if(p&&p.viagemEst&&p.viagem==q.viagem)q.viagemEst=true;return q});if(!keep&&o.shows.length>3)base.layout=L[2];D=base;save();all();tab('criar');setTimeout(()=>{const i=document.getElementById('int');if(i&&!i.hidden&&i.scrollIntoView)i.scrollIntoView({behavior:'smooth',block:'start'})},350)}
 function semFundo(m,forca,vaos){const w0=m.naturalWidth||900,h0=m.naturalHeight||900,k=Math.min(1,900/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k)),c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(m,0,0,w,h);const im=q.getImageData(0,0,w,h),d=im.data,borda=[];
 for(let x=0;x<w;x++)borda.push(x,(h-1)*w+x);for(let y=0;y<h;y++)borda.push(y*w,y*w+w-1);
 let aviso='',usou=false;const transp=borda.filter(p=>d[p*4+3]<40).length>borda.length*.5;
@@ -1639,4 +1639,24 @@ $('#txt').addEventListener('paste',()=>{clearTimeout(AT);AT=setTimeout(autoRun,7
 $('#txt').addEventListener('input',e=>{if(e.inputType&&e.inputType.startsWith('insert')&&e.inputType!='insertFromPaste'){clearTimeout(AT);const t=$('#txt').value;if(t.length>=25&&/\d/.test(t))AT=setTimeout(autoRun,2500)}});
 
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(k=='cidade'||k=='data'||k=='origem'){autoRotas()}});
+/*INT_INI*/
+(function(){
+const css='#int{position:sticky;bottom:78px}#int .ip{display:flex;gap:10px;align-items:flex-start}#int canvas.pv{width:46%;max-width:210px;height:auto;border-radius:10px;border:1px solid #b9c7e4;background:#fff}#int .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scroll-snap-type:x mandatory}#int .strip button{flex:0 0 78px;padding:3px;border-radius:10px;scroll-snap-align:start;font-size:10px;color:#14203a;background:#fff;border:1px solid #b9c7e4;text-align:center}#int .strip button[aria-pressed=true]{border:2px solid #2563eb}#int .strip canvas{width:100%;height:auto;border-radius:6px;display:block}';
+const st=document.createElement('style');st.textContent=css.replace('#int{position:sticky;bottom:78px}','');document.head.appendChild(st);st.textContent+='#int small{display:block;margin:2px 0 8px}';
+const sec=document.querySelector('[data-p=criar]');if(!sec)return;
+const box=document.createElement('div');box.className='card';box.id='int';box.hidden=true;
+box.innerHTML='<b>3. Escolha o modelo e envie</b><small>O cronograma já aparece aqui. Troque o modelo e baixe sem sair desta tela.</small><div class="ip"><canvas class="pv" id="cv2" role="img" aria-label="Prévia do cronograma"></canvas><div style="flex:1;min-width:0"><div class="strip" id="strip"></div></div></div><div class="bar"><button data-a="png" class="p">Baixar imagem</button><button data-a="pdf">Baixar PDF</button><button data-a="zap">Copiar para WhatsApp</button></div><div class="bar"><button data-a="int-mais">Todos os modelos e ajustes</button><button data-a="int-edit">Editar os dados</button></div>';
+const alvo=sec.querySelector('.bar')||sec.lastElementChild;sec.appendChild(box);
+let tm=0;function tem(){return typeof D!='undefined'&&D&&D.shows&&D.shows.some(s=>s&&(s.data||s.cidade||s.show))}
+function strip(){const g=document.getElementById('strip');if(!g)return;const bak=D;g.innerHTML='';try{PRE.forEach(([n,t,l,c],k)=>{const b=document.createElement('button');b.dataset.a='preset';b.dataset.v=k;b.setAttribute('aria-pressed',bak.tema==t&&bak.layout==l&&(bak.cab||'degrade')==c);const cv=document.createElement('canvas');cv.width=156;cv.height=224;const q=cv.getContext('2d');q.scale(156/1080,156/1080);D=Object.assign({},bak,{tema:t,layout:l,cab:c});try{draw(q)}catch(e){}D=bak;b.append(cv,n);g.append(b)})}finally{D=bak}}
+function esp(){const c=document.getElementById('cv'),c2=document.getElementById('cv2');if(!c||!c2)return;c2.width=c.width;c2.height=c.height;c2.getContext('2d').drawImage(c,0,0)}
+function ref(){clearTimeout(tm);tm=setTimeout(()=>{const ok=tem();box.hidden=!ok;if(!ok)return;try{esp();strip()}catch(e){}},120)}
+const _v=view;view=function(){const r=_v.apply(this,arguments);ref();return r};
+const _a=all;all=function(){const r=_a.apply(this,arguments);ref();return r};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a^="int-"]');if(!b)return;if(b.dataset.a=='int-mais')tab('visual');else{const t=document.getElementById('txt');tab('criar');box.scrollIntoView&&0;t&&t.focus()}});
+const vis=document.querySelector('[data-p=visual]');if(vis){const b=document.createElement('div');b.className='bar';b.innerHTML='<button data-a="int-ed2">← Voltar e editar o texto</button>';vis.insertBefore(b,vis.firstChild);b.addEventListener('click',()=>{tab('criar');const t=document.getElementById('txt');t&&t.focus()})}
+ref();
+})();
+/*INT_FIM*/
+
 </script></body></html>
