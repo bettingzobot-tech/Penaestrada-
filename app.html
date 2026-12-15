@@ -1643,6 +1643,8 @@ document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.tar
 
 
 
+
+
 /*INT_INI*/
 (function(){
 const css='#int{position:sticky;bottom:78px}#int .ip{display:flex;gap:10px;align-items:flex-start}#int canvas.pv{width:46%;max-width:210px;height:auto;border-radius:10px;border:1px solid #b9c7e4;background:#fff}#int .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scroll-snap-type:x mandatory}#int .strip button{flex:0 0 78px;padding:3px;border-radius:10px;scroll-snap-align:start;font-size:10px;color:#14203a;background:#fff;border:1px solid #b9c7e4;text-align:center}#int .strip button[aria-pressed=true]{border:2px solid #2563eb}#int .strip canvas{width:100%;height:auto;border-radius:6px;display:block}';
@@ -1716,6 +1718,14 @@ const _a=all;all=function(){const r=_a.apply(this,arguments);clearTimeout(tC);tC
 const _v=view;view=function(){const r=_v.apply(this,arguments);try{temaParaAgenda()}catch(e){}return r};
 })();
 /*INT3_FIM*/
+
+/*INT4*/
+(function(){
+const st=document.createElement('style');st.textContent='[data-p=palco]>*:not(#palco-breve){display:none!important}#palco-breve{text-align:center;padding:28px 18px}#palco-breve h2{margin:8px 0}#palco-breve p{opacity:.85}.nav-breve{position:absolute;top:2px;right:2px;font-size:8px;line-height:1;background:#f59e0b;color:#1a1200;border-radius:6px;padding:2px 3px;font-weight:800}[data-tab=palco]{position:relative}';document.head.appendChild(st);
+const sec=document.querySelector('[data-p=palco]');if(sec&&!document.getElementById('palco-breve')){const d=document.createElement('div');d.id='palco-breve';d.className='card';d.innerHTML='<div style="font-size:40px" aria-hidden="true">🎛️</div><h2>Mapa de palco: em breve</h2><p>Estamos preparando o comparativo do rider do artista com os equipamentos do local. Assim que estiver pronto, ele aparece aqui.</p>';sec.insertBefore(d,sec.firstChild)}
+const b=document.querySelector('[data-tab=palco]');if(b&&!b.querySelector('.nav-breve')){const t=document.createElement('i');t.className='nav-breve';t.textContent='breve';b.appendChild(t);b.setAttribute('aria-label','Palco, em breve')}
+})();
+/*INT4_FIM*/
 /*INT_FIM*/
 
 </script></body></html>
