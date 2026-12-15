@@ -1353,7 +1353,7 @@ function diaLer(txt){
   const tp=diaTipo(L,V);if(tp&&L.length<120&&DIA_TL.test(L)===false&&diaTempos(L).length){const ts=diaTempos(L);item(ts[0].h,ts[0].mn,L.replace(new RegExp(DIA_T.source),'').trim());continue}
   d.sec.outros.push({k:'',v:diaBonito(L),livre:1});ult=d.sec.outros[d.sec.outros.length-1];cont++}
  m.dias=m.dias.filter(x=>!vazio(x)||x.cab);
- m.dias.forEach(x=>{let w=0,pv=-1e9;x.itens.forEach(q=>{if(q.mn<pv-120)w++;pv=q.mn;q.k=q.mn+w*1440});x.itens.sort((a,b)=>a.k-b.k)});
+ m.dias.forEach(x=>{let w=0,pv=-1e9;x.itens.forEach(q=>{if(q.mn<pv-120&&q.mn<360)w++;pv=q.mn;q.k=q.mn+w*1440});x.itens.sort((a,b)=>a.k-b.k)});
  m.nao=[...new Set(m.nao)];m.n=cont;return m}
 function diaDetecta(t){const L=String(t||'').split('\n').map(l=>l.trim()).filter(Boolean);if(L.length<4)return false;const V=diaVoc();let sc=0,shows=0;if(/^\W*cronograma\s+de\s+viagem/i.test(L[0]))sc+=4;L.forEach(l=>{const s=l.replace(/^[\s*•\-–—]+/,'');if(DIA_TL.test(s)&&/[-–—:]\s*\S/.test(s.slice(3,12)+' '))sc++;else{const mm=/^([^:|]{1,50}?)\s*[:|]\s*\S/.exec(s);if(mm&&diaCampo(mm[1],V))sc++;else if(diaCampo(s,V)&&s.length<30)sc++}if(/^\d{1,2}\s*\/\s*\d{1,2}(?:\s*\/\s*\d{2,4})?\s+\S.*\d{1,2}\s*[:h]\s*\d{0,2}/.test(s))shows++});const ds=new Set();L.forEach(l=>{const mm=/\b(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/.exec(l);if(mm&&!/^cronograma/i.test(l))ds.add(+mm[1]+'/'+ +mm[2])});const forte=/^\W*cronograma\s+de\s+viagem/i.test(L[0]);return sc>=5&&shows<2&&(forte||ds.size<2)}
 /* ---- desenho ---- */
