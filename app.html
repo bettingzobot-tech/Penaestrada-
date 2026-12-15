@@ -1645,6 +1645,8 @@ document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.tar
 
 
 
+
+
 /*INT_INI*/
 (function(){
 const css='#int{position:sticky;bottom:78px}#int .ip{display:flex;gap:10px;align-items:flex-start}#int canvas.pv{width:46%;max-width:210px;height:auto;border-radius:10px;border:1px solid #b9c7e4;background:#fff}#int .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scroll-snap-type:x mandatory}#int .strip button{flex:0 0 78px;padding:3px;border-radius:10px;scroll-snap-align:start;font-size:10px;color:#14203a;background:#fff;border:1px solid #b9c7e4;text-align:center}#int .strip button[aria-pressed=true]{border:2px solid #2563eb}#int .strip canvas{width:100%;height:auto;border-radius:6px;display:block}';
@@ -1697,9 +1699,9 @@ function agTa(){return document.getElementById('ag-txt')}
 function lsAg(){try{return localStorage.getItem('pne_ag')||''}catch(e){return ''}}
 function msg(t){const r=document.getElementById('ag-res');if(r)r.textContent=t;document.querySelectorAll('.sy-msg').forEach(x=>x.textContent=t)}
 let tC=0;
-function cronParaAgenda(force){const o=gs();if(!force&&!o.dados)return false;const t=txtDe();if(!t)return false;const ta=agTa(),cur=(ta&&ta.value)||lsAg();let last='';try{last=localStorage.getItem(KA)||''}catch(e){}
+const AG_BREVE=true;function cronParaAgenda(force){if(AG_BREVE)return false;const o=gs();if(!force&&!o.dados)return false;const t=txtDe();if(!t)return false;const ta=agTa(),cur=(ta&&ta.value)||lsAg();let last='';try{last=localStorage.getItem(KA)||''}catch(e){}
  if(!force&&cur.trim()&&cur!==last)return false;if(cur===t)return false;try{localStorage.setItem(KA,t);localStorage.setItem('pne_ag',t)}catch(e){}if(ta){ta.value=t;try{agLe()}catch(e){}}return true}
-function agParaCron(){const ta=agTa();if(!ta||!ta.value.trim())return 0;try{agLe()}catch(e){return 0}let add=0;const A=AG.ano;Object.keys(AG.dias||{}).forEach(k=>{(AG.dias[k]||[]).forEach(e=>{if(!e||!e.cidade||e.tipo&&e.tipo!='show')return;const dd=String(k).padStart(2,'0')+'/'+String(AG.mes+1).padStart(2,'0')+'/'+A;const ja=D.shows.some(s=>{const x=pd(s.data);return x&&x.d==+k&&x.m==AG.mes});if(ja)return;const ps=String(e.nota||'').split('·').map(x=>x.trim()).filter(Boolean);let h='',l='';ps.forEach(x=>{if(/^\d{1,2}(h\d{0,2}|:\d{2})$/i.test(x))h=x;else l=l?l+' · '+x:x});D.shows.push({data:dd,cidade:e.cidade+(e.uf?' - '+e.uf:''),show:h,local:l});add++})});
+function agParaCron(){if(AG_BREVE)return 0;const ta=agTa();if(!ta||!ta.value.trim())return 0;try{agLe()}catch(e){return 0}let add=0;const A=AG.ano;Object.keys(AG.dias||{}).forEach(k=>{(AG.dias[k]||[]).forEach(e=>{if(!e||!e.cidade||e.tipo&&e.tipo!='show')return;const dd=String(k).padStart(2,'0')+'/'+String(AG.mes+1).padStart(2,'0')+'/'+A;const ja=D.shows.some(s=>{const x=pd(s.data);return x&&x.d==+k&&x.m==AG.mes});if(ja)return;const ps=String(e.nota||'').split('·').map(x=>x.trim()).filter(Boolean);let h='',l='';ps.forEach(x=>{if(/^\d{1,2}(h\d{0,2}|:\d{2})$/i.test(x))h=x;else l=l?l+' · '+x:x});D.shows.push({data:dd,cidade:e.cidade+(e.uf?' - '+e.uf:''),show:h,local:l});add++})});
  if(add){if(D.shows.every(s=>pd(s.data)))D.shows.sort((a,b)=>{const x=pd(a.data),y=pd(b.data);return new Date(x.a,x.m,x.d)-new Date(y.a,y.m,y.d)});save();all()}return add}
 // painel de opcoes
 const css=document.createElement('style');css.textContent='.sy-box{border:1px solid #b9c7e4;border-radius:12px;padding:10px;margin:8px 0;font-size:13px;color:#14203a;background:#eef3ff}.sy-box label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.sy-box input{width:auto;margin-top:3px}.sy-box label,.sy-box span,.sy-box b,.sy-box .sy-msg{color:#14203a}.sy-box button{color:#14203a;background:#fff;border:1px solid #b9c7e4}';document.head.appendChild(css);
@@ -1708,8 +1710,8 @@ const ag=document.querySelector('[data-p=agenda]'),vi=document.querySelector('[d
 if(ag){const hero=ag.querySelector('.hero');ag.insertBefore(box(),hero?hero.nextSibling:ag.firstChild)}
 if(vi){const n=vi.querySelector('small');vi.insertBefore(box(),n?n.nextSibling:vi.firstChild)}
 function refCk(){const o=gs();document.querySelectorAll('[data-sy]').forEach(c=>c.checked=!!o[c.dataset.sy])}
-function temaParaAgenda(){if(!gs().tema)return;const k=MP[D.tema];if(!k||!AG_TEMAS[k]||AG_CFG.cores==k)return;AG_CFG.cores=k;try{agCfgSalva();agCfgUi();agAtualiza()}catch(e){}}
-function temaParaCron(){if(!gs().tema)return;const n=RV[AG_CFG.cores];if(!n||!T[n]||D.tema==n)return;D.tema=n;save();view()}
+function temaParaAgenda(){if(AG_BREVE)return;if(!gs().tema)return;const k=MP[D.tema];if(!k||!AG_TEMAS[k]||AG_CFG.cores==k)return;AG_CFG.cores=k;try{agCfgSalva();agCfgUi();agAtualiza()}catch(e){}}
+function temaParaCron(){if(AG_BREVE)return;if(!gs().tema)return;const n=RV[AG_CFG.cores];if(!n||!T[n]||D.tema==n)return;D.tema=n;save();view()}
 document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-sy]');if(c){const o=gs();o[c.dataset.sy]=c.checked;ss(o);refCk();if(c.dataset.sy=='tema'&&c.checked){temaParaAgenda();msg('Tema igual nos dois ligado.')}if(c.dataset.sy=='dados'&&c.checked)cronParaAgenda(false);return}
  if(e.target.id=='ag-tema'||e.target.id=='ag-cores')setTimeout(temaParaCron,60)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sy-a]');if(!b)return;if(b.dataset.syA=='c2a'){const ok=cronParaAgenda(true);msg(ok?'Shows do cronograma enviados para a agenda.':(txtDe()?'A agenda já está igual ao cronograma.':'Não há shows com data no cronograma.'))}else{const n=agParaCron();msg(n?n+' show(s) da agenda entraram no cronograma.':'Nada novo para enviar: todos os dias da agenda já estão no cronograma.')}});
@@ -1726,6 +1728,14 @@ const sec=document.querySelector('[data-p=palco]');if(sec&&!document.getElementB
 const b=document.querySelector('[data-tab=palco]');if(b&&!b.querySelector('.nav-breve')){const t=document.createElement('i');t.className='nav-breve';t.textContent='breve';b.appendChild(t);b.setAttribute('aria-label','Palco, em breve')}
 })();
 /*INT4_FIM*/
+
+/*INT5*/
+(function(){
+const st=document.createElement('style');st.textContent='[data-p=agenda]>*:not(#agenda-breve){display:none!important}.sy-box{display:none!important}#agenda-breve{text-align:center;padding:28px 18px}#agenda-breve h2{margin:8px 0}#agenda-breve p{opacity:.85}[data-tab=agenda]{position:relative}';document.head.appendChild(st);
+const sec=document.querySelector('[data-p=agenda]');if(sec&&!document.getElementById('agenda-breve')){const d=document.createElement('div');d.id='agenda-breve';d.className='card';d.innerHTML='<div style="font-size:40px" aria-hidden="true">📅</div><h2>Agenda de shows: em breve</h2><p>Estamos preparando a arte de agenda para postar nas redes. Assim que estiver pronta, ela aparece aqui.</p>';sec.insertBefore(d,sec.firstChild)}
+const b=document.querySelector('[data-tab=agenda]');if(b&&!b.querySelector('.nav-breve')){const t=document.createElement('i');t.className='nav-breve';t.textContent='breve';b.appendChild(t);b.setAttribute('aria-label','Agenda, em breve')}
+})();
+/*INT5_FIM*/
 /*INT_FIM*/
 
 </script></body></html>
