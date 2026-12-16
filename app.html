@@ -270,7 +270,7 @@ const igRows=(t,a,b,w,z=32)=>{const hs=igH(t);if(!hs.length){return t?text(t,a,b
 const fn=z=>x.font=`${FD[2]} ${z}px "${FD[1]}", sans-serif`;
 const nome=img&&D.ocultarNome?'':(D.artista||'').toUpperCase();
 HDR=true;const PX=48,CW=984,solo=img&&!nome;
-let lw=0,lg=0;if(img){const mw=solo?960:380,mh=solo?260:190,k=Math.min(mw/img.width,mh/img.height);lw=img.width*k;lg=img.height*k}
+let lw=0,lg=0;if(img){const nl=D.shows.reduce((s,o)=>s+Object.values(o).filter(v=>String(v||'').trim()).length,0),fl=nl<=14?1:nl<=26?.78:nl<=42?.62:.5,mw=(solo?760:300)*fl,mh=(solo?200:150)*fl,k=Math.min(mw/img.width,mh/img.height,1.6);lw=img.width*k;lg=img.height*k}
 const gap=img&&nome?44:0,livre=CW-lw-gap;let tam=Math.round((img?58:66)*FS/FSM),linhas=[];
 if(nome)for(;;tam-=4){fn(tam);linhas=wrap(nome,livre);if(tam<=32||linhas.length<=2&&nome.split(/\s+/).every(q=>x.measureText(q).width<=livre))break}
 const dts=D.shows.map(q=>String(q.data||'').trim()).filter(Boolean),per=dts.length?(dts.length>1&&dts[0]!=dts[dts.length-1]?dts[0].replace(/\/\d{4}$/,'')+'  →  '+dts[dts.length-1]:dts[0]):'',base=D.origem||'';
