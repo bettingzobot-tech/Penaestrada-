@@ -1305,7 +1305,7 @@ const HDR=/^\s*(?:dia\s+)?(?:(seg|ter|qua|qui|sex|s[áa]b|dom)\w*\.?\s*,?\s*)?(\
 function normSolto(t){
 const WD='(domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|dom|seg|ter|qua|qui|sex|s[aá]b)';
 const wi=w=>({dom:0,seg:1,ter:2,qua:3,qui:4,sex:5,sab:6})[nrmC(w).slice(0,3)];
-let src=String(t).replace(/[\u200e\u200f]/g,'').replace(/\bBH\b/g,'Belo Horizonte').replace(/\bJF\b/g,'Juiz de Fora').replace(/\bFloripa\b/gi,'Florianópolis').replace(/\bSampa\b/gi,'São Paulo').replace(/[,;]\s*(?=dia\s+\d{1,2}\b)/gi,'\n');
+let src=String(t).replace(/[\u200e\u200f]/g,'').replace(/\bBH\b/g,'Belo Horizonte').replace(/\bJF\b/g,'Juiz de Fora').replace(/\bFloripa\b/gi,'Florianópolis').replace(/\bSampa\b/gi,'São Paulo').replace(/[,;]\s*(?=dia\s+\d{1,2}\b)/gi,'\n').replace(/\s+(?=(?:domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|dom|seg|ter|qua|qui|sex|s[aá]b)(?:[-\s]*feira)?\s*\d{1,2}\s*\/\s*\d{1,2})/gi,'\n');
 const now=new Date(),dm=/(\d{1,2})\s*\/\s*(\d{1,2})/.exec(src),baseM=dm?+dm[2]:now.getMonth()+1;
 const pad=n=>String(n).padStart(2,'0'),out=[];let last=null,lastDate='',curCity='',prevCity='',prevUf='';
 const cityOk=(s,strict)=>{s=String(s||'').trim();if(!s||/\d/.test(s)||s.length>40)return null;const r=itCid(s,'',prevUf,strict);return r&&r.ok?r:null};
@@ -1329,7 +1329,7 @@ else if(last&&(m=r3.exec(raw))&&!/^sex(?:ta)?\s*[^\s]*$/.test('')){const wd=wi(m
 if(!rest)return;
 rest=rest.replace(/^(.+?)\s*(?:→|->|➜|➔)\s*(.+?)\s+voo\b\s*(.*)$/i,'voo $1 → $2 $3').replace(/^volta\s+(?:para|pra|a|à)?\s*(\S.*?)\s+voo\b\s*(.*)$/i,(x,c,r)=>'voo de volta '+(curCity||prevCity)+' → '+c+' '+r);
 const segs=rest.replace(/\s+[-–—|]\s+(?![A-Za-z]{2}(?:\s|$))|\s*[;|]\s*/g,'\n').replace(/(?<!\d\s*[ºo°ª]|\b(?:hotel|show|voo|traslado|sa[ií]da|do|da|de|em|no|na|o|a|é))\s+(?=(?:\d\s*[ºo°ª]\s*)?(?:show|hotel|voo|traslado|passagem|sa[ií]da\s+(?:t[eé]cnica|artista|equipe|banda))\b)/gi,'\n').split('\n').map(x=>x.trim()).filter(Boolean);
-segs.forEach(sg=>{let mm;if(/^\d+\s*(?:pessoas|pax|passageiros?|pass)\b/i.test(sg)&&out.length){out[out.length-1]+=' '+sg;return}
+segs.forEach((sg,ix)=>{let mm;if(ix==0&&/^dia\s/.test(out[out.length-1]||'')&&!/,/.test(out[out.length-1])&&!/^(?:\d\s*[ºo°ª]\s*)?(?:show|hotel|voo|traslado|passagem|sa[ií]da|local)\b/i.test(sg)&&!TOK.test(sg)){const cr=cityOk(sg,false);if(cr){prevUf=cr.uf;curCity=cr.n;out[out.length-1]+=', '+sg;return}}if(/^\d+\s*(?:pessoas|pax|passageiros?|pass)\b/i.test(sg)&&out.length){out[out.length-1]+=' '+sg;return}
 if(/^hotel\b/i.test(sg)){out.push(sg.replace(/^hotel\s+(?:em|de|na|no|da|do)\s+[^:]+:\s*/i,'hotel '));return}
 if(/^(?:\d\s*[ºo°ª]\s*)?show\b/i.test(sg)){const o=/^(\d\s*[ºo°ª])\s*show/i.exec(sg);const b=sg.replace(/^(?:\d\s*[ºo°ª]\s*)?show\s*/i,'');showSeg(b);if(o&&/^show/.test(out[out.length-1]))out[out.length-1]=o[1]+' '+out[out.length-1];return}
 if(/^voo\b/i.test(sg)){vooSeg(sg.replace(/^voo\s*[:\-]?\s*/i,''));return}
