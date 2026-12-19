@@ -12,10 +12,11 @@ header.top{position:sticky;top:0;z-index:10;background:var(--bg);padding:calc(10
 h1{font-size:20px;margin:0;letter-spacing:-.02em}.sub{color:var(--mut);font-size:13px}
 .prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 2px}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ok));transition:width .3s}
 .pct{font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
-.steps{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}.steps::-webkit-scrollbar{display:none}
-.steps button{flex:0 0 auto;font:inherit;font-size:13px;font-weight:700;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 13px;min-height:40px}
-.steps button[aria-current=true]{background:color-mix(in srgb,var(--ac) 18%,var(--card));border-color:var(--ac);color:var(--ink)}
-.steps button.ok{color:var(--ok)}
+header.top .eyebrow{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.st{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700;margin-top:10px}
+.st select{width:auto;min-height:36px;padding:4px 10px;font-size:13px;border-radius:10px;max-width:56%}
+input.pn,textarea.pn,select.pn{background:#2a2213;border-color:#6b5217;color:#f3e3b5}
+.done{max-width:480px;margin:10vh auto 0;display:flex;flex-direction:column;gap:12px;padding:0 4px}.done h2{font-size:28px}.done p{color:#c3cad8;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
 h2{font-size:22px;margin:4px 0 2px;letter-spacing:-.02em}
 label,.lab{display:block;font-size:14px;font-weight:700;margin:16px 0 6px}
@@ -42,52 +43,69 @@ ul.f{margin:8px 0;padding-left:18px;font-size:14px}ul.f li{margin:4px 0}
 <script>
 /* Alinhamento (Ficha do Show): blocos, % preenchido, cronograma e alertas. Usado pelo app e pela página do contratante. */
 const AL_STATUS={rascunho:'Rascunho',enviado:'Enviado',preenchendo:'Em preenchimento',revisao:'Aguardando revisão',confirmado:'Confirmado',alterado:'Alterado após confirmação'};
-const AL_OPC={rider:['Sim','Parcial','Não'],amb:['Aberto','Fechado','Misto'],tipo:['Show em casa noturna','Festa privada ou casamento','Festival','Evento corporativo','Festa pública (prefeitura)','Outro'],sn:['Sim','Não']};
+const AL_OPC={rider:['Sim','Parcial','Não'],amb:['Aberto','Fechado','Misto'],tipo:['Show fechado','Casa noturna','Festival','Evento corporativo','Prefeitura','Casamento','Formatura','Outro'],sn:['Sim','Não']};
 const AL_BLOCOS=[
-{id:'ident',t:'Identificação',i:'Dados do evento e de quem contrata.',c:[
+{id:'ident',t:'Identificação do show',i:'Dados do evento, de quem contrata e de faturamento.',c:[
  {k:'evento',l:'Nome do evento',t:'t',r:1},{k:'data',l:'Data do show',t:'d',r:1},{k:'cidade',l:'Cidade e UF',t:'t',r:1,ph:'Ex.: Uberaba - MG'},
  {k:'tipo',l:'Tipo de evento',t:'s',o:AL_OPC.tipo},
- {k:'contratante',l:'Contratante (nome ou razão social)',t:'t',r:1},{k:'quem',l:'Quem está preenchendo esta ficha',t:'t'},{k:'zap',l:'WhatsApp do contratante',t:'tel',r:1},{k:'email',l:'E-mail do contratante',t:'e'},
- {k:'prod_nome',l:'Produtor da casa ou do evento',t:'t',r:1},{k:'prod_zap',l:'WhatsApp do produtor da casa ou do evento',t:'tel',r:1},{k:'ig_evento',l:'Instagram do evento',t:'t',ph:'@perfil'}]},
-{id:'local',t:'Local',i:'Onde o show acontece e como é o acesso.',c:[
+ {k:'contratante',l:'Contratante: nome ou razão social',t:'t',r:1},{k:'cnpj',l:'CPF ou CNPJ (para o contrato e a nota)',t:'t'},
+ {k:'quem',l:'Quem está preenchendo',t:'t',r:1},{k:'zap',l:'WhatsApp de quem preenche',t:'tel',r:1},{k:'email',l:'E-mail para nota fiscal',t:'e'},
+ {k:'prod_nome',l:'Produtor da casa ou do evento',t:'t',r:1},{k:'prod_zap',l:'WhatsApp do produtor da casa ou do evento',t:'tel',r:1},
+ {k:'ig_evento',l:'Instagram do evento',t:'t',ph:'@perfil'},{k:'ig_contr',l:'Instagram do contratante',t:'t',ph:'@perfil'}]},
+{id:'local',t:'Local do show',i:'Onde o show acontece e como é o acesso.',c:[
  {k:'nome',l:'Nome do local',t:'t',r:1},{k:'endereco',l:'Endereço completo',t:'a',r:1},{k:'maps',l:'Link do Google Maps',t:'u',r:1,ph:'Cole o link do Maps'},{k:'ref',l:'Ponto de referência',t:'t'},
- {k:'ig',l:'Instagram do local',t:'t',r:1,ph:'@perfil'},{k:'amb',l:'Ambiente',t:'s',o:AL_OPC.amb},{k:'cap',l:'Capacidade (pessoas)',t:'n'},{k:'cob',l:'Palco coberto?',t:'s',o:AL_OPC.sn},
- {k:'palco',l:'Medidas do palco',t:'t',ph:'Ex.: 8 x 6 m, altura 1,2 m'},{k:'piso',l:'Piso do palco',t:'t'},
- {k:'carga',l:'Acesso de carga (portão, altura, restrição de horário)',t:'a'},{k:'estac',l:'Estacionamento para caminhão e vans',t:'t'},
- {k:'som_lim',l:'Limite de som (dB) e horário de silêncio',t:'t'},{k:'lic',l:'Alvará, AVCB ou juizado de menores',t:'t'}]},
-{id:'horarios',t:'Horários',i:'O horário do show é o ponto fixo. O app calcula o resto para trás.',c:[
- {k:'show_ini',l:'Início do show contratado',t:'h',r:1},{k:'duracao',l:'Duração do show (minutos)',t:'n',r:1},{k:'hardstop',l:'Hard stop (horário limite para terminar)',t:'h',r:1},
- {k:'chegada_tec',l:'Chegada da equipe técnica',t:'h',r:1},{k:'liberacao',l:'Liberação do palco',t:'h',r:1},
+ {k:'ig',l:'Instagram do local',t:'t',r:1,ph:'@perfil'},{k:'amb',l:'Ambiente',t:'s',o:AL_OPC.amb},{k:'cap',l:'Capacidade (pessoas)',t:'n'},{k:'cob',l:'Palco coberto contra chuva?',t:'s',o:AL_OPC.sn},
+ {k:'palco',l:'Medidas do palco (L × P × A)',t:'t',ph:'Ex.: 8 x 6 x 1,2 m'},{k:'piso',l:'Tipo de piso do palco',t:'t'},{k:'altura_util',l:'Altura útil para estrutura',t:'t'},
+ {k:'carga',l:'Acesso de carga: portão, rua, altura máxima do veículo, horário, escada ou elevador',t:'a'},{k:'estac',l:'Estacionamento para caminhão e vans',t:'t'},
+ {k:'som_lim',l:'Limite de som (dB), horário de silêncio e restrição de vizinhança',t:'t'},{k:'lic',l:'Alvará e liberações: AVCB, juizado de menores, ECAD',t:'t'}]},
+{id:'horarios',t:'Horários do dia',i:'O horário do show é o ponto fixo. O app calcula o resto para trás.',c:[
+ {k:'show_ini',l:'Início do show contratado',t:'h',r:1},{k:'duracao',l:'Duração do show (minutos)',t:'n',r:1},{k:'hardstop',l:'Hard stop: horário limite de término',t:'h',r:1},{k:'hardstop_data',l:'Data do hard stop, se passar da meia-noite',t:'d'},
+ {k:'chegada_art',l:'Chegada do artista e da banda ao local',t:'h'},{k:'chegada_tec',l:'Chegada da equipe técnica',t:'h',r:1},{k:'liberacao',l:'Liberação do palco',t:'h',r:1},
  {k:'passagem',l:'Início da passagem de som',t:'h',r:1},{k:'passagem_dur',l:'Duração da passagem de som (minutos)',t:'n',r:1},
- {k:'portas',l:'Abertura de portas',t:'h',r:1},{k:'desmont',l:'Início da desmontagem',t:'h'}]},
+ {k:'portas',l:'Abertura de portas',t:'h',r:1},{k:'desmont',l:'Início previsto da desmontagem',t:'h'},{k:'prazo_saida',l:'Prazo para sair do local',t:'h'}]},
 {id:'atracoes',t:'Atrações do dia',i:'Todas as atrações, na ordem em que sobem ao palco.',c:[
  {k:'lista',l:'Atrações',n:'Atração',t:'rep',min:1,add:'Adicionar atração',it:[
   {k:'nome',l:'Nome da atração',t:'t',r:1},{k:'horario',l:'Horário de início',t:'h',r:1},{k:'duracao',l:'Duração (minutos)',t:'n',r:1},
-  {k:'troca',l:'Tempo de troca de palco (minutos)',t:'n'},{k:'ig',l:'Instagram',t:'t'},{k:'contato',l:'Contato (WhatsApp)',t:'tel'}]}]},
+  {k:'troca',l:'Tempo de troca de palco (minutos)',t:'n'},{k:'ig',l:'Instagram',t:'t'},{k:'contato',l:'Contato do responsável (WhatsApp)',t:'tel'}]},
+ {k:'passa_som',l:'Quem faz passagem de som, e em que ordem',t:'a'},{k:'dj_mc',l:'DJ de intervalo ou mestre de cerimônia',t:'t'}]},
 {id:'hosp',t:'Hospedagem',i:'Hotel da equipe do artista.',c:[
- {k:'hotel',l:'Nome do hotel',t:'t',r:1},{k:'hotel_end',l:'Endereço do hotel',t:'a',r:1},{k:'hotel_cidade',l:'Cidade do hotel',t:'t'},{k:'hotel_tel',l:'Telefone do hotel',t:'tel'},
- {k:'checkin',l:'Horário de check-in',t:'h'},{k:'checkout',l:'Horário de check-out',t:'h'},{k:'early',l:'Early check-in combinado?',t:'s',o:AL_OPC.sn},
- {k:'quartos',l:'Quartos (quantidade, tipo e em nome de quem)',t:'a'},{k:'cafe',l:'Café da manhã (horário)',t:'t'},{k:'estac',l:'Estacionamento do hotel',t:'t'},
+ {k:'hotel',l:'Nome do hotel',t:'t',r:1},{k:'hotel_end',l:'Endereço do hotel',t:'a',r:1},{k:'hotel_cidade',l:'Cidade do hotel',t:'t'},{k:'hotel_tel',l:'Telefone do hotel',t:'tel'},{k:'hotel_maps',l:'Link do mapa do hotel',t:'u'},
+ {k:'checkin',l:'Horário de check-in',t:'h'},{k:'checkout',l:'Horário de check-out',t:'h'},{k:'early',l:'Early check-in ou late check-out combinado?',t:'s',o:AL_OPC.sn},
+ {k:'quartos',l:'Quartos: quantidade e tipo (solteiro, duplo)',t:'a'},{k:'reserva_nome',l:'Reserva em nome de quem',t:'t'},{k:'cafe',l:'Café da manhã (horário)',t:'t'},{k:'estac',l:'Estacionamento do hotel',t:'t'},
  {k:'tempo',l:'Tempo do hotel até o local (minutos)',t:'n'}]},
 {id:'transp',t:'Transporte',i:'Vans, chegadas e partidas da equipe.',c:[
  {k:'vans',l:'Vans e veículos',n:'Van',t:'rep',min:1,add:'Adicionar van',it:[
   {k:'empresa',l:'Empresa',t:'t'},{k:'motorista',l:'Motorista',t:'t',r:1},{k:'zap',l:'WhatsApp do motorista',t:'tel',r:1},{k:'placa',l:'Placa',t:'t'},
-  {k:'cap',l:'Capacidade (pessoas)',t:'n'},{k:'rota',l:'Rota',t:'t',ph:'Ex.: hotel para o local'},{k:'saida',l:'Horário de saída',t:'h'}]},
+  {k:'cap',l:'Capacidade (pessoas)',t:'n'},{k:'rota',l:'Rota',t:'t',ph:'Ex.: aeroporto, hotel, local'},{k:'saida',l:'Horário de saída previsto',t:'h'}]},
  {k:'chegadas',l:'Chegadas e partidas (aeroporto, rodoviária)',n:'Chegada ou partida',t:'rep',min:0,add:'Adicionar chegada ou partida',it:[
   {k:'tipo',l:'Tipo',t:'s',o:['Chegada','Partida']},{k:'aero',l:'Aeroporto ou terminal',t:'t'},{k:'voo',l:'Voo',t:'t'},{k:'horario',l:'Horário',t:'h'},{k:'recebe',l:'Quem recebe ou leva',t:'t'}]},
- {k:'apoio',l:'Carro de apoio e transporte do equipamento',t:'a'}]},
+ {k:'apoio',l:'Carro de apoio e carro de equipamento',t:'a'}]},
 {id:'forn',t:'Fornecedores técnicos',i:'Som, luz e LED. Cada um com responsável e WhatsApp.',c:[
- {k:'som_emp',l:'Som: empresa',t:'t',r:1},{k:'som_resp',l:'Som: responsável ou operador',t:'t',r:1},{k:'som_zap',l:'Som: WhatsApp',t:'tel',r:1},{k:'som_mesa',l:'Som: mesa',t:'t'},{k:'som_rider',l:'Som: rider técnico atendido?',t:'s',o:AL_OPC.rider},{k:'som_mont',l:'Som: horário de montagem',t:'h'},
- {k:'luz_emp',l:'Luz: empresa',t:'t',r:1},{k:'luz_resp',l:'Luz: responsável ou operador',t:'t',r:1},{k:'luz_zap',l:'Luz: WhatsApp',t:'tel',r:1},{k:'luz_mesa',l:'Luz: mesa',t:'t'},{k:'luz_rider',l:'Luz: rider atendido?',t:'s',o:AL_OPC.rider},{k:'luz_mont',l:'Luz: horário de montagem',t:'h'},
- {k:'led_emp',l:'LED: empresa',t:'t',r:1},{k:'led_resp',l:'LED: responsável ou operador',t:'t',r:1},{k:'led_zap',l:'LED: WhatsApp',t:'tel',r:1},{k:'led_dim',l:'LED: dimensões do painel',t:'t'},{k:'led_res',l:'LED: resolução',t:'t'},{k:'led_ent',l:'LED: entrada de vídeo',t:'t'},{k:'led_cont',l:'LED: quem fornece o conteúdo',t:'t'},{k:'led_mont',l:'LED: horário de montagem',t:'h'},
- {k:'gerador',l:'Gerador e energia (potência, 110 ou 220V)',t:'t'},{k:'extras',l:'Efeitos, backline, câmeras e transmissão',t:'a'}]},
+ {k:'som_emp',l:'Som: empresa',t:'t',r:1},{k:'som_resp',l:'Som: responsável',t:'t',r:1},{k:'som_zap',l:'Som: WhatsApp',t:'tel',r:1},{k:'som_mesa',l:'Som: mesa FOH e monitor',t:'t'},{k:'som_rider',l:'Som: rider técnico atendido?',t:'s',o:AL_OPC.rider},{k:'som_mont',l:'Som: horário de montagem',t:'h'},
+ {k:'luz_emp',l:'Luz: empresa',t:'t',r:1},{k:'luz_resp',l:'Luz: operador',t:'t',r:1},{k:'luz_zap',l:'Luz: WhatsApp',t:'tel',r:1},{k:'luz_mesa',l:'Luz: mesa',t:'t'},{k:'luz_rider',l:'Luz: rider atendido?',t:'s',o:AL_OPC.rider},{k:'luz_mont',l:'Luz: horário de montagem',t:'h'},
+ {k:'led_emp',l:'LED: empresa',t:'t',r:1},{k:'led_resp',l:'LED: operador',t:'t',r:1},{k:'led_zap',l:'LED: WhatsApp',t:'tel',r:1},{k:'led_dim',l:'LED: dimensões do painel',t:'t'},{k:'led_res',l:'LED: resolução',t:'t'},{k:'led_ent',l:'LED: entrada de vídeo',t:'t'},{k:'led_cont',l:'LED: quem fornece o conteúdo',t:'t'},{k:'led_mont',l:'LED: horário de montagem',t:'h'},
+ {k:'palco_rigger',l:'Palco, estrutura e rigger',t:'t'},{k:'gerador',l:'Gerador e energia (potência, 110 ou 220 V, pontos de força)',t:'t'},
+ {k:'efeitos',l:'Efeitos: fumaça, CO2, laser, pirotecnia (com autorização)',t:'a'},{k:'backline',l:'Backline e instrumentos alugados',t:'a'},{k:'cameras',l:'Câmeras e transmissão ao vivo',t:'a'}]},
 {id:'carreg',t:'Carregadores',i:'Quem carrega e descarrega os equipamentos.',c:[
- {k:'resp',l:'Responsável',t:'t',r:1},{k:'zap',l:'WhatsApp do responsável',t:'tel',r:1},{k:'qtd',l:'Quantidade de carregadores',t:'n',r:1},{k:'chegada',l:'Horário de chegada',t:'h',r:1},{k:'ponto',l:'Ponto de encontro',t:'t'},{k:'cred',l:'Credencial',t:'t'}]},
+ {k:'resp',l:'Empresa ou responsável',t:'t',r:1},{k:'zap',l:'WhatsApp do responsável',t:'tel',r:1},{k:'qtd',l:'Quantidade de pessoas',t:'n',r:1},{k:'chegada',l:'Horário de chegada',t:'h',r:1},{k:'ponto',l:'Ponto de encontro',t:'t'},{k:'cred',l:'Uniforme ou credencial exigida',t:'t'}]},
+{id:'prod',t:'Produção e segurança',i:'Quem manda no local no dia do show.',c:[
+ {k:'exec_nome',l:'Produtor executivo: nome',t:'t'},{k:'exec_zap',l:'Produtor executivo: WhatsApp',t:'tel'},
+ {k:'sm_nome',l:'Stage manager: nome',t:'t'},{k:'sm_zap',l:'Stage manager: WhatsApp',t:'tel'},
+ {k:'seg_nome',l:'Chefe de segurança: nome',t:'t'},{k:'seg_zap',l:'Chefe de segurança: WhatsApp',t:'tel'},
+ {k:'port_nome',l:'Responsável pela portaria: nome',t:'t'},{k:'port_zap',l:'Responsável pela portaria: WhatsApp',t:'tel'},
+ {k:'socorro',l:'Bombeiro, ambulância e hospital mais próximo',t:'a'},{k:'credenc',l:'Credenciamento da equipe: quem entrega, onde e a que horas',t:'a'},
+ {k:'convid',l:'Lista de convidados, cortesias, camarote e área VIP',t:'a'},{k:'imprensa',l:'Imprensa, foto e vídeo autorizados',t:'a'}]},
+{id:'camarim',t:'Camarim e hospitalidade',i:'Estrutura e alimentação da equipe.',c:[
+ {k:'camarins',l:'Camarins: quantidade, banheiro, ar-condicionado, Wi-Fi e distância até o palco',t:'a'},
+ {k:'rider_cam',l:'Rider de camarim atendido?',t:'s',o:AL_OPC.rider},{k:'agua',l:'Água no palco, toalhas e gelo',t:'t'},
+ {k:'refeicao',l:'Refeição da equipe: local e quantidade de pessoas',t:'t'},{k:'refeicao_h',l:'Refeição da equipe: horário',t:'h'},{k:'restricoes',l:'Restrições alimentares',t:'a'}]},
 {id:'equipe',t:'Equipe do artista',i:'Quantas pessoas vão e quem são.',c:[
- {k:'qtd',l:'Número de pessoas da equipe',t:'n',r:1},{k:'lista',l:'Nomes e funções (um por linha)',t:'a',ph:'Maria Silva - vocal'}]},
-{id:'conting',t:'Contingência',i:'Quem decide se algo der errado.',c:[
- {k:'em_nome',l:'Contato de emergência com poder de decisão',t:'t',r:1},{k:'em_zap',l:'WhatsApp do contato de emergência',t:'tel',r:1},
- {k:'plano',l:'Plano para chuva, queda de energia ou atraso',t:'a'},{k:'obs',l:'Observações',t:'a'}]}
+ {k:'qtd',l:'Total de pessoas',t:'n',r:1},{k:'lista',l:'Nomes e funções (um por linha)',t:'a',ph:'Maria Silva - vocal'},{k:'docs',l:'Documento ou data de nascimento, se o local exigir credenciamento',t:'a'}]},
+{id:'comun',t:'Comunicação',i:'Divulgação do show.',c:[
+ {k:'material',l:'Material de divulgação',t:'a'},{k:'perfil',l:'Perfil a marcar',t:'t',ph:'@perfil'},{k:'letreiro',l:'Nome do artista no letreiro e no telão',t:'t'},{k:'posta',l:'Quem posta e quando, e se há assessoria de imprensa',t:'a'}]},
+{id:'conting',t:'Contingência e anexos',i:'Quem decide se algo der errado.',c:[
+ {k:'em_nome',l:'Contato de emergência no dia, com poder de decisão',t:'t',r:1},{k:'em_zap',l:'WhatsApp do contato de emergência',t:'tel',r:1},
+ {k:'plano',l:'Plano para chuva, queda de energia e atraso de atração',t:'a'},{k:'anexos',l:'Anexos: mapa, planta do palco, fotos, rider (cole links ou descreva)',t:'a'},{k:'obs',l:'Observações',t:'a'}]}
 ];
 /* ---------- utilitários ---------- */
 const alVazio=v=>v==null||String(v).trim()==='';
@@ -104,14 +122,19 @@ function alFaltas(r,p){r=r||{};p=p||{};const f=[];AL_BLOCOS.forEach(B=>B.c.forEa
 function alTotalReq(){let n=0;AL_BLOCOS.forEach(B=>B.c.forEach(c=>{if(c.t=='rep')n+=(c.min||0)?1:0;else if(c.r)n++}));return n}
 function alPct(r,p){const t=alTotalReq(),f=alFaltas(r,p).length;return t?Math.max(0,Math.min(100,Math.round((t-Math.min(f,t))/t*100))):0}
 function alBlocoPct(B,r,p){const f=alFaltas(r,p).filter(x=>x.b==B.id).length;const t=B.c.reduce((n,c)=>n+(c.t=='rep'?(c.min?1:0):(c.r?1:0)),0);return t?Math.round((t-Math.min(f,t))/t*100):100}
+function alRotulo(key){const a=String(key).split('.'),B=AL_BLOCOS.find(x=>x.id==a[0]);if(!B)return key;const c=B.c.find(x=>x.k==a[1]);if(!c)return key;if(a.length==2)return B.t+': '+c.l;const s=c.it&&c.it.find(x=>x.k==a[3]);return B.t+': '+(c.n||'Item')+' '+(+a[2]+1)+', '+(s?s.l:a[3])}
+/* todas as pendências ("Ainda não sei") com a data em que foram marcadas */
+function alPendList(p){return Object.keys(p||{}).map(k=>({key:k,l:alRotulo(k),desde:p[k]&&p[k].desde||''}))}
 /* ---------- cronograma: linha do tempo ---------- */
 function alLinha(r){r=r||{};const H=r.horarios||{},L=r.local||{},HO=r.hosp||{};const S0=alMin(H.show_ini);const ref=S0==null?null:(S0<360?S0+1440:S0);const N=t=>{const m=alMin(t);if(m==null)return null;return(ref!=null&&ref>=720&&m<360)?m+1440:m};
 const out=[],add=(m,t,q,z,tipo)=>{if(m!=null)out.push({m,t,q:q||'',z:z||'',tipo:tipo||''})};
 const dur=+H.duracao||0,show=N(H.show_ini);
+add(N(H.chegada_art),'Chegada do artista e da banda ao local','','','art');
 add(N(H.chegada_tec),'Chegada da equipe técnica',r.forn&&r.forn.som_resp,r.forn&&r.forn.som_zap,'tec');
 add(N(H.liberacao),'Palco liberado para montagem',r.ident&&r.ident.prod_nome,r.ident&&r.ident.prod_zap,'tec');
 const cg=r.carreg||{};add(N(cg.chegada),'Chegada dos carregadores'+(cg.ponto?' ('+cg.ponto+')':''),cg.resp,cg.zap,'carga');
 const F=r.forn||{};[['som','Montagem de som'],['luz','Montagem de luz'],['led','Montagem de LED']].forEach(([p,n])=>add(N(F[p+'_mont']),n+(F[p+'_emp']?' ('+F[p+'_emp']+')':''),F[p+'_resp'],F[p+'_zap'],'tec'));
+add(N((r.camarim||{}).refeicao_h),'Refeição da equipe'+((r.camarim||{}).refeicao?' ('+r.camarim.refeicao+')':''),'','','refeicao');
 let pas=N(H.passagem);const pd=+H.passagem_dur||0,portas=N(H.portas);
 if(pas==null&&portas!=null)pas=portas-60-pd;
 add(pas,'Passagem de som'+(pd?' ('+pd+' min)':''),F.som_resp,F.som_zap,'som');
@@ -120,7 +143,7 @@ add(portas,'Abertura de portas','','','portas');
 const at=(r.atracoes&&r.atracoes.lista)||[];let fimAnt=null;at.forEach((a,i)=>{const ini=N(a.horario);if(ini==null&&!a.nome)return;add(ini,(i+1)+'ª atração: '+(a.nome||'sem nome')+(a.duracao?' ('+a.duracao+' min)':''),a.nome,a.contato,'atr')});
 add(show,'SHOW: '+((r.ident&&r.ident.evento)||'show')+(dur?' ('+dur+' min)':''),r.ident&&r.ident.contratante,r.ident&&r.ident.zap,'show');
 if(show!=null&&dur)add(show+dur,'Fim previsto do show','','','show');
-add(N(H.hardstop),'HARD STOP','','','stop');add(N(H.desmont)??N(H.hardstop),'Início da desmontagem','','','tec');
+add(N(H.hardstop)+((r.ident&&H.hardstop_data&&r.ident.data&&H.hardstop_data>r.ident.data&&N(H.hardstop)<1440)?1440:0),'HARD STOP','','','stop');add(N(H.desmont)??N(H.hardstop),'Início da desmontagem','','','tec');
 add(N(HO.checkin),'Check-in do hotel'+(HO.hotel?' ('+HO.hotel+')':''),HO.hotel,HO.hotel_tel,'hotel');
 const tr=+HO.tempo||0,ch=N(H.chegada_tec);
 ((r.transp&&r.transp.vans)||[]).forEach((v,i)=>{let s=N(v.saida),calc=false;if(s==null&&tr&&(ch!=null||pas!=null)){s=(ch!=null?ch:pas-30)-tr-15;calc=true}
@@ -149,7 +172,7 @@ function alShow(r){r=r||{};const I=r.ident||{},L=r.local||{},H=r.horarios||{},HO
 const lin=t=>tl.filter(x=>t.includes(x.tipo)).map(x=>alHm(x.m)+' · '+x.t+(x.q?' ('+x.q+(x.z?' '+x.z:'')+')':''));
 const vans=(T.vans||[]).map((v,i)=>({v,i,s:alLinha({horarios:H,hosp:HO,transp:{vans:[v]}}).find(x=>x.tipo=='van')})).filter(x=>x.s);
 const saidas=vans.map(x=>alHm(x.s.m)+' · Van '+(x.i+1)+' sai do hotel'+(x.v.motorista?' (motorista '+x.v.motorista+(x.v.zap?' '+x.v.zap:'')+')':'')).join('\n');
-const contatos=[['Contratante',I.contratante,I.zap],['Produtor da casa',I.prod_nome,I.prod_zap],['Som',F.som_resp,F.som_zap],['Luz',F.luz_resp,F.luz_zap],['LED',F.led_resp,F.led_zap],['Carregadores',(r.carreg||{}).resp,(r.carreg||{}).zap],['Emergência',(r.conting||{}).em_nome,(r.conting||{}).em_zap]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]+(x[2]?' · '+x[2]:'')).join('\n');
+const contatos=[['Contratante',I.contratante,I.zap],['Produtor da casa',I.prod_nome,I.prod_zap],['Som',F.som_resp,F.som_zap],['Luz',F.luz_resp,F.luz_zap],['LED',F.led_resp,F.led_zap],['Carregadores',(r.carreg||{}).resp,(r.carreg||{}).zap],['Produtor executivo',(r.prod||{}).exec_nome,(r.prod||{}).exec_zap],['Stage manager',(r.prod||{}).sm_nome,(r.prod||{}).sm_zap],['Segurança',(r.prod||{}).seg_nome,(r.prod||{}).seg_zap],['Portaria',(r.prod||{}).port_nome,(r.prod||{}).port_zap],['Emergência',(r.conting||{}).em_nome,(r.conting||{}).em_zap]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]+(x[2]?' · '+x[2]:'')).join('\n');
 const at=((r.atracoes||{}).lista||[]).filter(a=>a&&a.nome).map(a=>(a.horario?a.horario+' · ':'')+a.nome+(a.duracao?' ('+a.duracao+' min)':'')).join('\n');
 const o={data:alDataBr(I.data),cidade:I.cidade||'',show:H.show_ini||'',duracao:H.duracao?String(H.duracao):'',local:L.nome||'',endereco:(L.endereco||'').replace(/\n+/g,', '),hotel:HO.hotel||'',hotelEnd:(HO.hotel_end||'').replace(/\n+/g,', ')};
 const hi=[HO.checkin&&'check-in '+HO.checkin,HO.checkout&&'check-out '+HO.checkout,HO.tempo&&HO.tempo+' min até o local'].filter(Boolean).join(', ');if(hi)o.hotelInfo=hi;
@@ -158,7 +181,7 @@ if(saidas)o.saidas=saidas;const vo=lin(['voo']).join('\n');if(vo)o.trechos=vo;
 if(at)o.atracoes=at;if((r.equipe||{}).lista)o.equipe=r.equipe.lista;if(contatos)o.contatos=contatos;
 const ig=L.ig||I.ig_evento;if(ig)o.instagram=ig;const ob=[L.ref&&'Referência: '+L.ref,H.hardstop&&'Hard stop: '+H.hardstop,(r.conting||{}).plano&&'Plano de contingência: '+r.conting.plano].filter(Boolean).join('\n');if(ob)o.obs=ob;
 Object.keys(o).forEach(k=>{if(alVazio(o[k]))delete o[k]});return o}
-if(typeof window!=='undefined'){window.AL={STATUS:AL_STATUS,BLOCOS:AL_BLOCOS,faltas:alFaltas,pct:alPct,bpct:alBlocoPct,linha:alLinha,alertas:alAlertas,show:alShow,tel:alTel,hm:alHm,min:alMin,dataBr:alDataBr}}
+if(typeof window!=='undefined'){window.AL={rotulo:alRotulo,pendList:alPendList,STATUS:AL_STATUS,BLOCOS:AL_BLOCOS,faltas:alFaltas,pct:alPct,bpct:alBlocoPct,linha:alLinha,alertas:alAlertas,show:alShow,tel:alTel,hm:alHm,min:alMin,dataBr:alDataBr}}
 
 </script>
 <script>
@@ -184,32 +207,35 @@ function pedePin(errado){tela('<div class="c card"><h1>Ficha do Show</h1><p clas
  $('#okp').onclick=()=>{try{sessionStorage.setItem('pin',$('#pin').value.trim())}catch(e){}abrir()}}
 function valor(b,c,i,s){const o=S.resp[b]||{};if(i==null)return o[c];const L=o[c]||[];return (L[i]||{})[s]}
 function pk(b,c,i,s){return i==null?b+'.'+c:b+'.'+c+'.'+i+'.'+s}
-function campo(Bl,c,i,s){const f=s||c,k=pk(Bl.id,c.k,i,s&&s.k),sp=s||c;const v=valor(Bl.id,c.k,i,s&&s.k),p=!!S.pend[k];
+function campo(Bl,c,i,s){const k=pk(Bl.id,c.k,i,s&&s.k),sp=s||c;const v=valor(Bl.id,c.k,i,s&&s.k),p=!!S.pend[k];
  const id='f_'+Bl.id+'_'+c.k+(i==null?'':'_'+i+'_'+s.k),d='data-b="'+Bl.id+'" data-k="'+c.k+'"'+(i==null?'':' data-i="'+i+'" data-s="'+s.k+'"');
  let inp;const val=esc(v??'');
- if(sp.t=='a')inp='<textarea id="'+id+'" '+d+' placeholder="'+esc(sp.ph||'')+'"'+(p?' disabled':'')+'>'+val+'</textarea>';
- else if(sp.t=='s')inp='<select id="'+id+'" '+d+(p?' disabled':'')+'><option value="">Selecione</option>'+sp.o.map(o=>'<option'+(o==v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
- else{const ty={t:'text',tel:'tel',h:'time',d:'date',n:'text',u:'url',e:'email'}[sp.t]||'text';inp='<input id="'+id+'" '+d+' type="'+ty+'"'+(sp.t=='n'?' inputmode="numeric"':'')+(sp.t=='tel'?' inputmode="tel" autocomplete="off" placeholder="(00) 00000-0000"':'')+(sp.ph&&sp.t!='tel'?' placeholder="'+esc(sp.ph)+'"':'')+(sp.t=='e'?' autocapitalize="off"':'')+' value="'+val+'"'+(p?' disabled':'')+'>'}
- return '<div><label for="'+id+'">'+esc(sp.l)+(sp.r?' <span class="req" title="Obrigatório">*</span>':'')+'</label>'+inp+(sp.r?'<button type="button" class="pend'+(p?' on':'')+'" data-pend="'+k+'">'+(p?'Marcado: ainda não sei (toque para informar)':'Ainda não sei')+'</button>':'')+'</div>'}
+ const ph=p?'Pendente: responder até '+(dm(S.meta.prazo)||'o prazo combinado'):(sp.ph||''),pc=p?' class="pn"':'';
+ if(sp.t=='a')inp='<textarea id="'+id+'" '+d+' placeholder="'+esc(ph)+'"'+(p?' disabled':'')+pc+'>'+val+'</textarea>';
+ else if(sp.t=='s')inp='<select id="'+id+'" '+d+(p?' disabled':'')+pc+'><option value="">'+(p?esc(ph):'Selecione')+'</option>'+sp.o.map(o=>'<option'+(o==v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
+ else{const ty={t:'text',tel:'tel',h:'time',d:'date',n:'text',u:'url',e:'email'}[sp.t]||'text';inp='<input id="'+id+'" '+d+' type="'+ty+'"'+(sp.t=='n'?' inputmode="numeric"':'')+(sp.t=='tel'?' inputmode="tel" autocomplete="off"':'')+(ph||sp.t=='tel'?' placeholder="'+esc(p||sp.t!='tel'?ph:'(00) 00000-0000')+'"':'')+(sp.t=='e'?' autocapitalize="off"':'')+' value="'+val+'"'+(p?' disabled':'')+pc+'>'}
+ return '<div><label for="'+id+'">'+esc(sp.l)+(sp.r?' <span class="req" title="Obrigatório">*</span>':'')+'</label>'+inp+'<button type="button" class="pend'+(p?' on':'')+'" data-pend="'+k+'">'+(p?'Responder agora':'Ainda não sei')+'</button></div>'}
 function bloco(){const Bl=B[S.bi];let h='<div class="card"><h2>'+esc(Bl.t)+'</h2><p class="sub">'+esc(Bl.i)+'</p>';
  Bl.c.forEach(c=>{if(c.t=='rep'){const L=(S.resp[Bl.id]||{})[c.k]||[],n=Math.max(L.length,c.min||0);h+='<div class="lab">'+esc(c.l)+((c.min||0)?' <span class="req">*</span>':'')+'</div>';
   for(let i=0;i<n;i++){h+='<div class="rep"><h3><span>'+esc(c.n||'Item')+' '+(i+1)+'</span>'+(n>(c.min||0)?'<button type="button" class="btn s ghost" data-del="'+c.k+'" data-i="'+i+'">Remover</button>':'')+'</h3>'+c.it.map(s=>campo(Bl,c,i,s)).join('')+'</div>'}
   h+='<button type="button" class="btn" data-add="'+c.k+'">+ '+esc(c.add||'Adicionar')+'</button>'}else h+=campo(Bl,c)});
  return h+'</div>'}
-function revisao(){const f=AL.faltas(S.resp,S.pend),ob=f.filter(x=>!x.pend),pe=f.filter(x=>x.pend);
- return '<div class="card"><h2>Revisão</h2><p class="sub">Confira antes de enviar ao produtor. Você pode voltar e editar quando quiser.</p>'+
+function revisao(){const f=AL.faltas(S.resp,S.pend),ob=f.filter(x=>!x.pend),pe=AL.pendList(S.pend),pz=dm(S.meta.prazo);
+ return '<div class="card"><h2>Revisão e envio</h2><p class="sub">Confira antes de enviar. Você pode voltar e editar quando quiser.</p>'+
  (ob.length?'<div class="banner w"><b>Falta informar ('+ob.length+')</b><ul class="f">'+ob.slice(0,25).map(x=>'<li>'+esc(x.l)+'</li>').join('')+'</ul></div>':'<div class="banner ok">Todos os campos obrigatórios estão preenchidos.</div>')+
- (pe.length?'<div class="banner"><b>Marcados como "ainda não sei" ('+pe.length+')</b><ul class="f">'+pe.slice(0,25).map(x=>'<li>'+esc(x.l)+'</li>').join('')+'</ul><span class="sub">O produtor vai cobrar estes pontos depois.</span></div>':'')+
- '<p><button class="btn p" id="env" style="width:100%">'+(S.status=='revisao'?'Enviar de novo ao produtor':'Enviar ao produtor')+'</button></p></div>'}
-function cabeca(){const pc=AL.pct(S.resp,S.pend);return '<header class="top"><div class="brand"><div><h1>Ficha do Show</h1><div class="sub">'+esc(S.meta.titulo||'')+(S.meta.cidade?' · '+esc(S.meta.cidade):'')+(S.meta.data?' · '+esc(AL.dataBr(S.meta.data)):'')+'</div></div></div><div class="prog"><i style="width:'+pc+'%"></i></div><div class="pct"><span>'+pc+'% preenchido</span><span id="salvo">Salvo</span></div><nav class="steps" aria-label="Etapas">'+B.map((b,i)=>'<button data-go="'+i+'"'+(i==S.bi?' aria-current="true"':'')+(AL.bpct(b,S.resp,S.pend)==100?' class="ok"':'')+'>'+(AL.bpct(b,S.resp,S.pend)==100?'✓ ':'')+esc(b.t)+'</button>').join('')+'<button data-go="'+B.length+'"'+(S.bi==B.length?' aria-current="true"':'')+'>Revisão</button></nav></header>'}
-function render(){let h=cabeca()+'<div id="corpo">';
+ (pe.length?'<div class="banner"><b>Ainda não sei ('+pe.length+')</b><ul class="f">'+pe.slice(0,30).map(x=>'<li>'+esc(x.l)+'</li>').join('')+'</ul><span class="sub">Ficam como pendência'+(pz?' até '+pz:'')+'. Você pode enviar assim e completar depois, pelo mesmo link.</span></div>':'')+
+ '<p><button class="btn p" id="env" style="width:100%;background:#166534;border-color:#166534">'+(S.status=='revisao'?'Enviar ficha de novo':'Enviar ficha')+'</button></p></div>'}
+function dm(d){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');return m?m[3]+'/'+m[2]:''}
+function cabeca(){const pc=AL.pct(S.resp,S.pend),pz=dm(S.meta.prazo);return '<header class="top"><div class="eyebrow">Ficha do Show</div><h1>'+esc(S.meta.titulo||'Seu show')+'</h1><div class="sub">'+esc([S.meta.cidade,dm(S.meta.data)].filter(Boolean).join(', '))+(pz?' · Preencha até '+pz+'. ':' · ')+'Salvamos tudo sozinhos.</div><div class="st"><span>'+(S.bi<B.length?'Etapa '+(S.bi+1)+' de '+B.length:'Revisão')+'</span><select id="ir" aria-label="Ir para a etapa">'+B.map((b,i)=>'<option value="'+i+'"'+(i==S.bi?' selected':'')+'>'+(i+1)+'. '+esc(b.t)+(AL.bpct(b,S.resp,S.pend)==100?' ✓':'')+'</option>').join('')+'<option value="'+B.length+'"'+(S.bi==B.length?' selected':'')+'>Revisão e envio</option></select></div><div class="prog"><i style="width:'+pc+'%"></i></div><div class="pct"><span>'+pc+'% preenchido</span><span id="salvo">Salvo</span></div></header>'}
+function enviada(){tela('<div class="done"><div class="eyebrow sub">FICHA DO SHOW</div><h2>Ficha enviada</h2><p>O produtor recebeu suas respostas. Os campos marcados com "Ainda não sei" ficam como pendência'+(dm(S.meta.prazo)?' até '+dm(S.meta.prazo):'')+', e você pode voltar ao mesmo link para completar.</p><button class="btn" id="reab">Revisar respostas</button></div>');$('#reab').onclick=()=>{S.fim=false;S.bi=0;render()}}
+function render(){if(S.fim)return enviada();let h=cabeca()+'<div id="corpo">';
  if(S.status=='confirmado'||S.status=='alterado')h+='<div class="banner ok">'+(S.status=='alterado'?'Você alterou a ficha depois da confirmação. O produtor foi avisado.':'Ficha confirmada pelo produtor. Se mudar algo, ele será avisado.')+'</div>';
  else if(S.status=='revisao')h+='<div class="banner ok">Enviada ao produtor. Se lembrar de algo, edite e envie de novo.</div>';
  h+=(S.bi<B.length?bloco():revisao())+'<p class="lgpd">Ao informar nomes e telefones de outras pessoas, você confirma que está autorizado a compartilhar esses dados. Eles são usados só para organizar este show.</p></div>';
- h+='<div class="nav"><div>'+(S.bi>0?'<button class="btn" id="ant">Voltar</button>':'')+(S.bi<B.length?'<button class="btn p" id="prox">'+(S.bi==B.length-1?'Revisar':'Próximo')+'</button>':'')+'</div></div>';
- tela(h);const a=$('#ant'),p=$('#prox');if(a)a.onclick=()=>ir(S.bi-1);if(p)p.onclick=()=>ir(S.bi+1);const e=$('#env');if(e)e.onclick=enviar;
- const st=$('.steps [aria-current=true]');if(st&&st.scrollIntoView)st.scrollIntoView({inline:'center',block:'nearest'})}
-async function ir(i){await salvar();S.bi=Math.max(0,Math.min(B.length,i));try{sessionStorage.setItem('bi:'+S.token.slice(0,8),S.bi)}catch(e){}render();scrollTo(0,0)}
+ h+='<div class="nav"><div>'+(S.bi>0?'<button class="btn" id="ant">Voltar</button>':'')+(S.bi<B.length?'<button class="btn p" id="prox">'+(S.bi==B.length-1?'Revisar e enviar':'Próximo')+'</button>':'')+'</div></div>';
+ tela(h);const a=$('#ant'),p=$('#prox');if(a)a.onclick=()=>ir_(S.bi-1);if(p)p.onclick=()=>ir_(S.bi+1);const e=$('#env');if(e)e.onclick=enviar;
+ const ir=$('#ir');if(ir)ir.onchange=()=>ir_(+ir.value)}
+async function ir_(i){await salvar();S.bi=Math.max(0,Math.min(B.length,i));try{sessionStorage.setItem('bi:'+S.token.slice(0,8),S.bi)}catch(e){}render();scrollTo(0,0)}
 function marca(t){const s=$('#salvo');if(s)s.textContent=t}
 function dadosBloco(id){return S.resp[id]||{}}
 function pendBloco(id){const o={};Object.keys(S.pend).forEach(k=>{if(k.indexOf(id+'.')==0)o[k]=true});return o}
@@ -220,14 +246,14 @@ async function salvar(enviar){clearTimeout(timer);const ids=[...dirty];if(enviar
   S.status=j.status;dirty.delete(id)}catch(e){marca('Sem conexão. Vou tentar de novo.');timer=setTimeout(()=>salvar(),5000);return false}}
  marca('Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));return true}
 function agenda(){marca('Alterado…');clearTimeout(timer);timer=setTimeout(()=>salvar(),900)}
-async function enviar(){const b=$('#env');b.disabled=true;b.textContent='Enviando…';const ok=await salvar(true);if(ok){S.status='revisao';render();scrollTo(0,0)}else{b.disabled=false;b.textContent='Tentar de novo'}}
+async function enviar(){const b=$('#env');b.disabled=true;b.textContent='Enviando…';const ok=await salvar(true);if(ok){S.status='revisao';S.fim=true;render();scrollTo(0,0)}else{b.disabled=false;b.textContent='Tentar de novo'}}
 function setv(b,k,i,s,v){const o=S.resp[b]||(S.resp[b]={});if(i==null)o[k]=v;else{const L=o[k]||(o[k]=[]);while(L.length<=i)L.push({});L[i][s]=v}}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.b)return;let v=t.value;const Bl=B.find(x=>x.id==t.dataset.b),c=Bl.c.find(x=>x.k==t.dataset.k),sp=t.dataset.s?c.it.find(x=>x.k==t.dataset.s):c;
  if(sp.t=='tel'){v=AL.tel(v);t.value=v}if(sp.t=='n'){v=v.replace(/\D/g,'');t.value=v}
  const i=t.dataset.i==null?null:+t.dataset.i;setv(t.dataset.b,t.dataset.k,i,t.dataset.s,v);const k=pk(t.dataset.b,t.dataset.k,i,t.dataset.s);if(v&&S.pend[k]){delete S.pend[k];const bt=t.parentNode.querySelector('.pend');if(bt){bt.classList.remove('on');bt.textContent='Ainda não sei'}}
  dirty.add(t.dataset.b);agenda();const pc=AL.pct(S.resp,S.pend);const bar=$('.prog i'),tx=$('.pct span');if(bar)bar.style.width=pc+'%';if(tx)tx.textContent=pc+'% preenchido'});
 document.addEventListener('change',e=>{const t=e.target;if(t.tagName=='SELECT'&&t.dataset.b){t.dispatchEvent(new Event('input',{bubbles:true}))}});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){ir(+g.dataset.go);return}
+document.addEventListener('click',e=>{
  const p=e.target.closest('[data-pend]');if(p){const k=p.dataset.pend,b=k.split('.')[0];if(S.pend[k])delete S.pend[k];else{S.pend[k]={desde:new Date().toISOString().slice(0,10)};const a=k.split('.');if(a.length==2)setv(a[0],a[1],null,null,'');else setv(a[0],a[1],+a[2],a[3],'')}dirty.add(b);agenda();render();return}
  const ad=e.target.closest('[data-add]');if(ad){const Bl=B[S.bi],o=S.resp[Bl.id]||(S.resp[Bl.id]={}),L=o[ad.dataset.add]||(o[ad.dataset.add]=[]),c=Bl.c.find(x=>x.k==ad.dataset.add);while(L.length<(c.min||0))L.push({});L.push({});dirty.add(Bl.id);agenda();render();return}
  const dl=e.target.closest('[data-del]');if(dl){const Bl=B[S.bi],L=(S.resp[Bl.id]||{})[dl.dataset.del]||[];L.splice(+dl.dataset.i,1);Object.keys(S.pend).forEach(k=>{if(k.indexOf(Bl.id+'.'+dl.dataset.del+'.')==0)delete S.pend[k]});dirty.add(Bl.id);agenda();render()}});
