@@ -100,7 +100,7 @@ const AL_BLOCOS=[
  {k:'rider_cam',l:'Rider de camarim atendido?',t:'s',o:AL_OPC.rider},{k:'agua',l:'Água no palco, toalhas e gelo',t:'t'},
  {k:'refeicao',l:'Refeição da equipe: local e quantidade de pessoas',t:'t'},{k:'refeicao_h',l:'Refeição da equipe: horário',t:'h'},{k:'restricoes',l:'Restrições alimentares',t:'a'}]},
 {id:'equipe',t:'Equipe do artista',i:'Quantas pessoas vão e quem são.',c:[
- {k:'qtd',l:'Total de pessoas',t:'n',r:1},{k:'lista',l:'Nomes e funções (um por linha)',t:'a',ph:'Maria Silva - vocal'},{k:'docs',l:'Documento ou data de nascimento, se o local exigir credenciamento',t:'a'}]},
+ {k:'qtd',l:'Total de pessoas',t:'n',r:1},{k:'lista',l:'Nomes e funções (um por linha)',t:'a',ph:'Maria Silva - vocal'},{k:'docs',l:'Documento ou data de nascimento (só se o local exigir credenciamento; é dado pessoal e será usado apenas para este show)',t:'a'}]},
 {id:'comun',t:'Comunicação',i:'Divulgação do show.',c:[
  {k:'material',l:'Material de divulgação',t:'a'},{k:'perfil',l:'Perfil a marcar',t:'t',ph:'@perfil'},{k:'letreiro',l:'Nome do artista no letreiro e no telão',t:'t'},{k:'posta',l:'Quem posta e quando, e se há assessoria de imprensa',t:'a'}]},
 {id:'conting',t:'Contingência e anexos',i:'Quem decide se algo der errado.',c:[
@@ -164,7 +164,7 @@ vans.forEach((v,i)=>{const s=N(v.saida);if(s!=null&&tr&&(ch!=null)&&s+tr>ch)alta
 const cap=vans.reduce((n,v)=>n+(+v.cap||0),0),eq=+(r.equipe||{}).qtd||0;if(eq&&vans.length&&vans.every(v=>+v.cap)&&cap<eq)alta('As vans levam '+cap+' pessoas e a equipe tem '+eq+'.');
 [['som','Som'],['luz','Luz'],['led','LED']].forEach(([p,n])=>{if(F[p+'_emp']&&alVazio(F[p+'_zap']))med(n+': fornecedor sem WhatsApp.');if(F[p+'_rider']=='Não'||F[p+'_rider']=='Parcial')med(n+': rider técnico '+(F[p+'_rider']=='Não'?'não atendido':'atendido só em parte')+'.')});
 const ci=N(HO.checkin);if(ci!=null&&vans.length){const sv=vans.map(v=>N(v.saida)).filter(x=>x!=null);if(sv.length&&Math.min(...sv)<ci&&alVazio(HO.early))med('A equipe pode chegar ao hotel antes do check-in ('+alHm(ci)+'). Combine early check-in.')}
-const c1=((r.ident||{}).cidade||'').split('-')[0].trim().toLowerCase(),c2=(HO.hotel_cidade||'').split('-')[0].trim().toLowerCase();if(c1&&c2&&c1!=c2)med('Hotel ('+HO.hotel_cidade+') e evento ('+r.ident.cidade+') em cidades diferentes.');
+const c1=((r.ident||{}).cidade||'').split('-')[0].trim().toLowerCase(),c2=(HO.hotel_cidade||'').split('-')[0].trim().toLowerCase();const tt=N(HO.tempo);if(tt!=null&&tt>60)med('O hotel fica a '+tt+' min do local do show (informado pelo contratante). Confira o trajeto e o horário das vans.');else if(tt==null&&c1&&c2&&c1!=c2)med('Hotel ('+HO.hotel_cidade+') e evento ('+r.ident.cidade+') em cidades diferentes e sem tempo de trajeto informado. Confirme o tempo até o local.');
 if(d!=null&&d<=7&&d>=0){const f=alFaltas(r,p);if(f.length)med('Faltam '+f.length+' campos obrigatórios e o show é '+(d==0?'hoje':d==1?'amanhã':'em '+d+' dias')+'.')}
 return A}
 /* ---------- ficha -> show do cronograma ---------- */
