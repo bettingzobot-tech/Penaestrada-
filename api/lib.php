@@ -1,0 +1,91 @@
+<?php
+// Pé na Estrada: servidor próprio (PHP + MySQL). Sem senhas aqui: tudo vem do pne-config.php.
+declare(strict_types=1);
+date_default_timezone_set('UTC');
+function cfg(): array {
+  static $c = null;
+  if ($c !== null) return $c;
+  $p = getenv('PNE_CONFIG') ?: dirname(__DIR__, 2) . '/pne-config.php';
+  if (!is_file($p)) $p = __DIR__ . '/config.php';
+  $c = is_file($p) ? (array)require $p : [];
+  return $c;
+}
+function db(): PDO {
+  static $d = null;
+  if ($d) return $d;
+  $c = cfg();
+  if (!empty($c['DB_DSN'])) { $d = new PDO($c['DB_DSN'], $c['DB_USER'] ?? null, $c['DB_SENHA'] ?? null); }
+  else { $d = new PDO('mysql:host=' . ($c['DB_HOST'] ?? 'localhost') . ';dbname=' . ($c['DB_NOME'] ?? '') . ';charset=utf8mb4', $c['DB_USER'] ?? '', $c['DB_SENHA'] ?? ''); }
+  $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+  if ($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $d->exec("SET time_zone='+00:00'");
+  return $d;
+}
+function agora(): string { return gmdate('Y-m-d H:i:s'); }
+function mais(string $iv): string { return gmdate('Y-m-d H:i:s', strtotime($iv)); }
+function iso(?string $s): ?string { return $s ? str_replace(' ', 'T', $s) . 'Z' : null; }
+function uuid(): string { $b = random_bytes(16); $b[6] = chr(ord($b[6]) & 0x0f | 0x40); $b[8] = chr(ord($b[8]) & 0x3f | 0x80); $h = bin2hex($b); return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20); }
+function sai($d, int $code = 200): void { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
+function erro(string $m, int $code = 400): void { sai(['error' => ['message' => $m]], $code); }
+function ip(): string { return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0'), 0, 45); }
+function limite(string $chave, int $max, int $segundos): void {
+  $d = db(); $k = substr(hash('sha256', $chave), 0, 40);
+  $r = $d->prepare('SELECT n, ate FROM limites WHERE chave=?'); $r->execute([$k]); $x = $r->fetch();
+  if ($x && $x['ate'] > agora()) {
+    if ((int)$x['n'] >= $max) erro('Too many requests. Rate limit: tente de novo em alguns minutos.', 429);
+    $d->prepare('UPDATE limites SET n=n+1 WHERE chave=?')->execute([$k]);
+  } else {
+    $d->prepare('DELETE FROM limites WHERE chave=?')->execute([$k]);
+    $d->prepare('INSERT INTO limites (chave,n,ate) VALUES (?,1,?)')->execute([$k, mais("+$segundos seconds")]);
+  }
+}
+function enviar_email(string $para, string $assunto, string $texto): bool {
+  $c = cfg(); $de = $c['EMAIL_DE'] ?? 'contato@penaestrada.online';
+  if (!empty($c['MAIL_LOG'])) { file_put_contents($c['MAIL_LOG'], "TO:$para\nSUBJ:$assunto\n$texto\n----\n", FILE_APPEND); return true; }
+  $h = "From: Pé na Estrada <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+  return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $texto, $h, '-f' . $de);
+}
+function site(): string { return rtrim((string)(cfg()['SITE_URL'] ?? 'https://penaestrada.online'), '/'); }
+function mesma_origem(?string $u, string $padrao): string {
+  $s = site();
+  if ($u && strpos($u, $s . '/') === 0 && !preg_match('/[\r\n]/', $u)) return explode('#', $u)[0];
+  return $s . '/' . $padrao;
+}
+function usuario(bool $exigir = true): ?array {
+  $a = $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+  if (!$a && function_exists('getallheaders')) { foreach (getallheaders() as $k => $v) if (strtolower($k) === 'authorization') $a = $v; }
+  if (!$a) $a = (string)($_SERVER['HTTP_X_PNE_TOKEN'] ?? '');
+  $t = preg_replace('/^Bearer\s+/i', '', trim((string)$a));
+  if (strlen($t) < 40) { if ($exigir) erro('JWT: sessão ausente. Entre de novo.', 401); return null; }
+  $s = db()->prepare('SELECT u.id,u.email FROM sessoes s JOIN usuarios u ON u.id=s.user_id WHERE s.hash=? AND s.expira>?');
+  $s->execute([hash('sha256', $t), agora()]); $u = $s->fetch();
+  if (!$u) { if ($exigir) erro('JWT expired. Entre de novo.', 401); return null; }
+  return $u;
+}
+function eh_admin(array $u): bool {
+  $s = db()->prepare('SELECT 1 FROM admins WHERE LOWER(email)=LOWER(?)'); $s->execute([$u['email']]); return (bool)$s->fetchColumn();
+}
+function nova_sessao(string $uid): array {
+  $t = bin2hex(random_bytes(32)); $exp = mais('+60 days');
+  db()->prepare('INSERT INTO sessoes (hash,user_id,criado,expira) VALUES (?,?,?,?)')->execute([hash('sha256', $t), $uid, agora(), $exp]);
+  db()->prepare('DELETE FROM sessoes WHERE expira<?')->execute([agora()]);
+  $e = db()->prepare('SELECT email FROM usuarios WHERE id=?'); $e->execute([$uid]);
+  return ['access_token' => $t, 'token_type' => 'bearer', 'expires_at' => strtotime($exp), 'user' => ['id' => $uid, 'email' => $e->fetchColumn()]];
+}
+function novo_token(string $uid, string $tipo, string $dur): string {
+  $t = bin2hex(random_bytes(24));
+  db()->prepare('DELETE FROM tokens WHERE user_id=? AND tipo=?')->execute([$uid, $tipo]);
+  db()->prepare('INSERT INTO tokens (hash,user_id,tipo,expira) VALUES (?,?,?,?)')->execute([hash('sha256', $t), $uid, $tipo, mais($dur)]);
+  return $t;
+}
+function usa_token(string $t, string $tipo): ?string {
+  $s = db()->prepare('SELECT user_id FROM tokens WHERE hash=? AND tipo=? AND expira>?'); $s->execute([hash('sha256', $t), $tipo, agora()]);
+  $u = $s->fetchColumn(); if (!$u) return null;
+  db()->prepare('DELETE FROM tokens WHERE hash=?')->execute([hash('sha256', $t)]); return (string)$u;
+}
+function email_ok(string $e): bool { return strlen($e) <= 190 && (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
+
+function objs($v) { // {} vazio não pode virar [] na volta para o navegador
+  if (is_array($v)) { if (!$v) return new stdClass(); if (array_keys($v) !== range(0, count($v) - 1)) foreach ($v as $k => $x) if ($x === []) $v[$k] = new stdClass(); }
+  return $v;
+}

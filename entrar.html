@@ -32,10 +32,10 @@ a{color:var(--acc)}small{color:var(--mut)}
 <div class="card"><b>Instalar o app no celular</b><p style="margin:6px 0"><small id="dica">Toque no botão abaixo.</small></p><button id="inst" type="button">Instalar o Pé na Estrada</button></div>
 <a class="b" href="app.html">Abrir o app</a><button class="s" id="sair" type="button">Sair</button></section>
 </main>
-<script src="supabase.min.js"></script>
+<script src="pne-sb.js"></script>
 <script>
-const SUPABASE_URL='https://bzjejlacpidygsbitlrz.supabase.co';
-const SUPABASE_KEY='sb_publishable__x-uAXezw8-M-a38mP2oNw__Hkw-msh';
+const SUPABASE_URL='/api';
+const SUPABASE_KEY='pne';
 const $=s=>document.querySelector(s),ok=!/COLE_AQUI/.test(SUPABASE_URL+SUPABASE_KEY);let sb=null;
 try{if(ok&&window.supabase)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
 const av=$('#aviso');if(!sb){av.className='msg a';av.textContent=ok?'Não consegui conectar ao servidor. Recarregue a página.':'O login está sendo preparado e abre em breve.'}

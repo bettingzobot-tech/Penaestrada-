@@ -39,9 +39,9 @@ small,.m{color:var(--mut)}a{color:var(--acc)}.ac{display:flex;gap:6px;flex-wrap:
 <div id="avl"></div>
 </section>
 </main>
-<script src="supabase.min.js"></script>
+<script src="pne-sb.js"></script>
 <script>
-const SB_URL='https://bzjejlacpidygsbitlrz.supabase.co',SB_KEY='sb_publishable__x-uAXezw8-M-a38mP2oNw__Hkw-msh';
+const SB_URL='/api',SB_KEY='pne';
 const $=s=>document.querySelector(s);let sb=null,LINHAS=[],ARMADO=null;
 const PLANOS=[['Mensal (30 dias)',30],['Semestral (180 dias)',180],['Anual (365 dias)',365]];
 const fmt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
