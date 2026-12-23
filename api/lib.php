@@ -58,11 +58,19 @@ function limite(string $chave, int $max, int $segundos): void {
     $d->prepare('INSERT INTO limites (chave,n,ate) VALUES (?,1,?)')->execute([$k, mais("+$segundos seconds")]);
   }
 }
-function enviar_email(string $para, string $assunto, string $texto): bool {
+function enviar_email(string $para, string $assunto, string $texto, ?string $link = null, string $botao = 'Abrir'): bool {
   $c = cfg(); $de = $c['EMAIL_DE'] ?? 'contato@penaestrada.online';
-  if (!empty($c['MAIL_LOG'])) { file_put_contents($c['MAIL_LOG'], "TO:$para\nSUBJ:$assunto\n$texto\n----\n", FILE_APPEND); return true; }
-  $h = "From: Pé na Estrada <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
-  return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $texto, $h, '-f' . $de);
+  $esc = fn($t) => nl2br(htmlspecialchars($t, ENT_QUOTES, 'UTF-8'));
+  // texto simples: o link vai sozinho numa linha, para virar clicável em qualquer leitor
+  $plano = $texto . ($link ? "\n\n" . $link . "\n" : '');
+  $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#222;max-width:520px">' . $esc($texto);
+  if ($link) $html .= '<p style="margin:24px 0"><a href="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '" style="background:#f59e0b;color:#111;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:10px;display:inline-block">' . htmlspecialchars($botao, ENT_QUOTES, 'UTF-8') . '</a></p><p style="font-size:13px;color:#666">Se o botão não abrir, copie e cole este endereço no navegador:<br><a href="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '</a></p>';
+  $html .= '</div>';
+  if (!empty($c['MAIL_LOG'])) { file_put_contents($c['MAIL_LOG'], "TO:$para\nSUBJ:$assunto\n$texto\n\n$link\n----\n", FILE_APPEND); return true; }
+  $b = 'pne' . bin2hex(random_bytes(8));
+  $h = "From: Pé na Estrada <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"";
+  $corpo = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($plano)) . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$b--";
+  return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $corpo, $h, '-f' . $de);
 }
 function site(): string { return rtrim((string)(cfg()['SITE_URL'] ?? 'https://penaestrada.online'), '/'); }
 function mesma_origem(?string $u, string $padrao): string {

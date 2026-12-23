@@ -39,7 +39,7 @@ case 'signup': {
   $pdo->commit();
   $tk = novo_token($id, 'confirma', '+3 days');
   $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
-  enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta e começar o teste grátis de 48 horas, abra este link:\n\n" . site() . '/api/index.php?op=confirmar&t=' . $tk . '&r=' . rawurlencode($volta) . "\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada");
+  enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta e começar o teste grátis de 48 horas, toque no botão abaixo.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
   sai(['user' => ['id' => $id, 'email' => $em]]);
 }
 case 'confirmar': {
@@ -55,7 +55,7 @@ case 'resend': {
   $s = db()->prepare('SELECT id FROM usuarios WHERE email=? AND confirmado=0'); $s->execute([$em]); $id = $s->fetchColumn();
   if ($id) {
     $tk = novo_token((string)$id, 'confirma', '+3 days'); $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
-    enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta, abra este link:\n\n" . site() . '/api/index.php?op=confirmar&t=' . $tk . '&r=' . rawurlencode($volta) . "\n\nPé na Estrada");
+    enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta, toque no botão abaixo.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
   }
   sai(['ok' => true]);
 }
@@ -80,7 +80,7 @@ case 'recover': {
   $s = db()->prepare('SELECT id FROM usuarios WHERE email=?'); $s->execute([$em]); $id = $s->fetchColumn();
   if ($id) {
     $tk = novo_token((string)$id, 'recupera', '+1 hour'); $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
-    enviar_email($em, 'Nova senha · Pé na Estrada', "Olá!\n\nPara criar uma nova senha, abra este link (vale por 1 hora):\n\n" . $volta . '#type=recovery&t=' . $tk . "\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada");
+    enviar_email($em, 'Nova senha · Pé na Estrada', "Olá!\n\nPara criar uma nova senha, toque no botão abaixo. O link vale por 1 hora.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", $volta . '#type=recovery&t=' . $tk, 'Criar nova senha');
   }
   sai(['ok' => true]);
 }
