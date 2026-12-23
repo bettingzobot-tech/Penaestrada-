@@ -1,0 +1,3 @@
+api/dados/
+*.sqlite
+pne-config.php

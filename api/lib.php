@@ -15,11 +15,26 @@ function db(): PDO {
   if ($d) return $d;
   $c = cfg();
   if (!empty($c['DB_DSN'])) { $d = new PDO($c['DB_DSN'], $c['DB_USER'] ?? null, $c['DB_SENHA'] ?? null); }
-  else { $d = new PDO('mysql:host=' . ($c['DB_HOST'] ?? 'localhost') . ';dbname=' . ($c['DB_NOME'] ?? '') . ';charset=utf8mb4', $c['DB_USER'] ?? '', $c['DB_SENHA'] ?? ''); }
+  elseif (!empty($c['DB_NOME'])) { $d = new PDO('mysql:host=' . ($c['DB_HOST'] ?? 'localhost') . ';dbname=' . $c['DB_NOME'] . ';charset=utf8mb4', $c['DB_USER'] ?? '', $c['DB_SENHA'] ?? ''); }
+  else {
+    // Sem configuração: banco SQLite em arquivo, fora de public_html (sem senha para configurar).
+    $dir = dirname(__DIR__, 2); $f = $dir . '/pne-dados.sqlite';
+    if (!is_dir($dir) || !is_writable($dir)) { $dir = __DIR__ . '/dados'; if (!is_dir($dir)) @mkdir($dir, 0750); $f = $dir . '/pne-dados.sqlite'; @file_put_contents($dir . '/.htaccess', "Require all denied\n"); }
+    $d = new PDO('sqlite:' . $f); $d->exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
+  }
   $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
   $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
   if ($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $d->exec("SET time_zone='+00:00'");
+  instalar_tabelas($d);
   return $d;
+}
+function instalar_tabelas(PDO $d): void {
+  try { $d->query('SELECT 1 FROM ficha_hist LIMIT 1'); return; } catch (Throwable $e) {}
+  $sqlite = $d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+  $sql = file_get_contents(__DIR__ . '/schema.sql'); if ($sqlite) $sql = str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
+  foreach (explode(';', $sql) as $q) { $q = trim($q); if ($q === '') continue; try { $d->exec($q); } catch (Throwable $e) { if (!preg_match('/already exists|Duplicate key name/i', $e->getMessage())) throw $e; } }
+  $adm = strtolower((string)(cfg()['ADMIN_EMAIL'] ?? 'adrielribeiro983@gmail.com'));
+  $d->prepare($sqlite ? 'INSERT OR IGNORE INTO admins (email) VALUES (?)' : 'INSERT IGNORE INTO admins (email) VALUES (?)')->execute([$adm]);
 }
 function agora(): string { return gmdate('Y-m-d H:i:s'); }
 function mais(string $iv): string { return gmdate('Y-m-d H:i:s', strtotime($iv)); }
