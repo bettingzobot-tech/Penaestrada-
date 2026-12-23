@@ -259,4 +259,4 @@ document.addEventListener('click',e=>{
  const dl=e.target.closest('[data-del]');if(dl){const Bl=B[S.bi],L=(S.resp[Bl.id]||{})[dl.dataset.del]||[];L.splice(+dl.dataset.i,1);Object.keys(S.pend).forEach(k=>{if(k.indexOf(Bl.id+'.'+dl.dataset.del+'.')==0)delete S.pend[k]});dirty.add(Bl.id);agenda();render()}});
 addEventListener('pagehide',()=>{if(dirty.size)salvar()});
 abrir()})();
-</script></body></html>
+</script><p style="text-align:center;font-size:.8rem;margin:18px 0"><a href="/termos.html">Termos de uso</a> · <a href="/privacidade.html">Política de privacidade</a></p></body></html>

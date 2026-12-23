@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin.html
+Disallow: /ficha.html
+Disallow: /app.html
+Sitemap: https://penaestrada.online/sitemap.xml
