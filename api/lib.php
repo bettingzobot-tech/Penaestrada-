@@ -26,15 +26,19 @@ function db(): PDO {
   $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
   if ($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $d->exec("SET time_zone='+00:00'");
   instalar_tabelas($d);
+  garantir_admins($d);
   return $d;
+}
+function garantir_admins(PDO $d): void {
+  $lista = array_filter(array_map('strtolower', array_map('trim', explode(',', (string)(cfg()['ADMIN_EMAIL'] ?? 'adrielribeiro983@gmail.com,contato@penaestrada.online')))));
+  $q = $d->prepare($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'INSERT OR IGNORE INTO admins (email) VALUES (?)' : 'INSERT IGNORE INTO admins (email) VALUES (?)');
+  foreach ($lista as $e) $q->execute([$e]);
 }
 function instalar_tabelas(PDO $d): void {
   try { $d->query('SELECT 1 FROM ficha_hist LIMIT 1'); return; } catch (Throwable $e) {}
   $sqlite = $d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
   $sql = file_get_contents(__DIR__ . '/schema.sql'); if ($sqlite) $sql = str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
   foreach (explode(';', $sql) as $q) { $q = trim($q); if ($q === '') continue; try { $d->exec($q); } catch (Throwable $e) { if (!preg_match('/already exists|Duplicate key name/i', $e->getMessage())) throw $e; } }
-  $adm = strtolower((string)(cfg()['ADMIN_EMAIL'] ?? 'adrielribeiro983@gmail.com'));
-  $d->prepare($sqlite ? 'INSERT OR IGNORE INTO admins (email) VALUES (?)' : 'INSERT IGNORE INTO admins (email) VALUES (?)')->execute([$adm]);
 }
 function agora(): string { return gmdate('Y-m-d H:i:s'); }
 function mais(string $iv): string { return gmdate('Y-m-d H:i:s', strtotime($iv)); }
