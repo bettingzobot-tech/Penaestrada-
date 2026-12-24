@@ -13,6 +13,7 @@ try { db(); } catch (Throwable $e) { erro('Servidor indisponível. Tente de novo
 
 try {
 switch ($op) {
+case 'pub': { sai(jwk_publica()); }
 case 'signup': {
   $em = strtolower(trim((string)($B['email'] ?? ''))); $pw = (string)($B['password'] ?? ''); $d = (array)($B['data'] ?? []);
   if (!email_ok($em)) erro('Invalid e-mail.');

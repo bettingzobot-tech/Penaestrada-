@@ -26,7 +26,7 @@ function db(): PDO {
   $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
   if ($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $d->exec("SET time_zone='+00:00'");
   instalar_tabelas($d);
-  instalar_indicacoes($d);
+  instalar_indicacoes($d); instalar_licencas($d);
   garantir_admins($d);
   return $d;
 }
@@ -136,4 +136,51 @@ function email_ok(string $e): bool { return strlen($e) <= 190 && (bool)filter_va
 function objs($v) { // {} vazio não pode virar [] na volta para o navegador
   if (is_array($v)) { if (!$v) return new stdClass(); if (array_keys($v) !== range(0, count($v) - 1)) foreach ($v as $k => $x) if ($x === []) $v[$k] = new stdClass(); }
   return $v;
+}
+/* Assinatura do direito de uso (plano/teste): ECDSA P-256. A chave privada nasce no servidor e fica no banco; nunca sai dele. */
+function b64u(string $b): string { return rtrim(strtr(base64_encode($b), '+/', '-_'), '='); }
+function chave_assinatura() {
+  static $k = null; if ($k) return $k; $d = db();
+  $r = $d->query("SELECT valor FROM afil_config WHERE chave='sign_priv'"); $x = um($r);
+  if (!$x) {
+    $n = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    if (!$n) erro('Servidor sem suporte a assinatura (openssl).', 500);
+    openssl_pkey_export($n, $pem);
+    $d->prepare('INSERT INTO afil_config (chave, valor) VALUES (?, ?)')->execute(['sign_priv', $pem]);
+    $x = ['valor' => $pem];
+  }
+  return $k = openssl_pkey_get_private($x['valor']);
+}
+function jwk_publica(): array {
+  $det = openssl_pkey_get_details(chave_assinatura());
+  return ['kty' => 'EC', 'crv' => 'P-256', 'x' => b64u($det['ec']['x']), 'y' => b64u($det['ec']['y'])];
+}
+function assinar_raw(string $dados): string {
+  openssl_sign($dados, $der, chave_assinatura(), OPENSSL_ALGO_SHA256);
+  $o = 2; if (ord($der[1]) & 0x80) $o += ord($der[1]) & 0x7f;
+  $rl = ord($der[$o + 1]); $r = substr($der, $o + 2, $rl); $o += 2 + $rl;
+  $sl = ord($der[$o + 1]); $s = substr($der, $o + 2, $sl);
+  $f = fn($v) => str_pad(substr(ltrim($v, "\0"), -32), 32, "\0", STR_PAD_LEFT);
+  return $f($r) . $f($s);
+}
+
+/* Licenças PNL1 (assinadas pelo administrador): o servidor confere a assinatura com a chave PÚBLICA e resgata uma única vez. */
+const PNE_LIC_PUB = '{"kty":"EC","x":"x5NZjuRI4KGYqY9wbCR_wjsfCTnIAONMqCSc8hBAvQY","y":"DmFRWbkkG-FUwYZApYq_ZCI5s_wnGyjb4ifv_GeKVSo","crv":"P-256"}';
+function b64u_dec(string $s): string { return (string)base64_decode(strtr($s, '-_', '+/')); }
+function lic_verificar(string $raw): ?array {
+  if (!preg_match('/^PNL1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/', preg_replace('/\s+/', '', $raw), $m)) return null;
+  $dados = b64u_dec($m[1]); $sig = b64u_dec($m[2]); if (strlen($sig) !== 64) return null;
+  $jwk = json_decode(PNE_LIC_PUB, true); if (!is_array($jwk) || empty($jwk['x']) || empty($jwk['y'])) return null;
+  $spki = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . "\x04" . b64u_dec($jwk['x']) . b64u_dec($jwk['y']);
+  $pem = "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($spki), 64, "\n") . "-----END PUBLIC KEY-----\n";
+  $in = function (string $v): string { $v = ltrim($v, "\0"); if ($v === '' || ord($v[0]) >= 0x80) $v = "\0" . $v; return "\x02" . chr(strlen($v)) . $v; };
+  $body = $in(substr($sig, 0, 32)) . $in(substr($sig, 32));
+  $der = "\x30" . chr(strlen($body)) . $body;
+  if (openssl_verify($dados, $der, $pem, OPENSSL_ALGO_SHA256) !== 1) return null;
+  $p = json_decode($dados, true);
+  return (is_array($p) && ($p['v'] ?? 0) === 1 && !empty($p['id']) && (int)($p['d'] ?? 0) > 0) ? $p : null;
+}
+function instalar_licencas($d) {
+  $ai = $d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'AUTOINCREMENT' : 'AUTO_INCREMENT';
+  $d->exec('CREATE TABLE IF NOT EXISTS licencas_usadas (lic_id VARCHAR(80) PRIMARY KEY, user_id CHAR(36) NOT NULL, dias INT NOT NULL, criado VARCHAR(30) NOT NULL)');
 }

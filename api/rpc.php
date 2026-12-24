@@ -19,6 +19,28 @@ if (in_array($fn, ['eh_admin', 'liberar_plano', 'revogar_plano'], true)) {
 }
 
 // ---- Indique e ganhe ----
+if ($fn === 'lic_resgatar') {
+  $u = usuario(); limite('licr:' . $u['id'], 10, 3600);
+  $L = lic_verificar((string)($P['p_lic'] ?? '')); if (!$L) erro('Licença inválida. Copie de novo o texto inteiro que recebeu.');
+  if (!empty($L['e']) && strtolower((string)$L['e']) !== strtolower((string)$u['email'])) erro('Esta licença foi emitida para outro e-mail. Entre com a conta certa.');
+  if (!empty($L['a']) && (int)$L['a'] < time() * 1000) erro('Esta licença venceu antes de ser ativada. Peça uma nova.');
+  $dias = min((int)$L['d'], 3660);
+  try { $pdo->prepare('INSERT INTO licencas_usadas (lic_id, user_id, dias, criado) VALUES (?, ?, ?, ?)')->execute([substr((string)$L['id'], 0, 80), $u['id'], $dias, agora()]); }
+  catch (Throwable $e) { erro('Esta licença já foi usada.'); }
+  $s = $pdo->prepare('SELECT plano_ate FROM perfis WHERE id=?'); $s->execute([$u['id']]); $r = um($s);
+  if (!$r) erro('Complete o cadastro antes de ativar.');
+  $base = max(strtotime((string)($r['plano_ate'] ?: '1970-01-01')), time());
+  $novo = gmdate('Y-m-d H:i:s', $base + $dias * 86400);
+  $pdo->prepare('UPDATE perfis SET plano_ate=? WHERE id=?')->execute([$novo, $u['id']]);
+  sai(['data' => ['plano_ate' => iso($novo), 'dias' => $dias]]);
+}
+if ($fn === 'direito') {
+  $u = usuario(); limite('dir:' . $u['id'], 60, 3600);
+  $s = $pdo->prepare('SELECT teste_ate, plano_ate FROM perfis WHERE id=?'); $s->execute([$u['id']]); $r = um($s) ?: [];
+  $agoraT = time();
+  $dados = json_encode(['v' => 1, 'uid' => $u['id'], 'email' => strtolower((string)$u['email']), 'adm' => eh_admin($u), 'teste_ate' => iso($r['teste_ate'] ?? null), 'plano_ate' => iso($r['plano_ate'] ?? null), 'iat' => $agoraT, 'exp' => $agoraT + 7 * 86400], JSON_UNESCAPED_SLASHES);
+  sai(['data' => ['p' => b64u($dados), 's' => b64u(assinar_raw($dados))]]);
+}
 if (in_array($fn, ['afil_meu', 'afil_lista', 'afil_confirmar', 'afil_pagar', 'afil_recusar', 'afil_taxa'], true)) {
   $u = usuario();
   if ($fn === 'afil_meu') {
