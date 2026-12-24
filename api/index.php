@@ -37,6 +37,18 @@ case 'signup': {
     ->execute([$id, $em, $cut('tipo', 2), $doc ?: null, $cut('razao_social', 140), $cut('nome', 120), $cut('whatsapp', 20), $cut('cep', 8), $cut('rua', 140), $cut('numero', 12), $cut('complemento', 60), $cut('bairro', 80), $cut('cidade', 80), $cut('uf', 2), $cut('artista', 120), $cut('funcao', 60),
       !empty($d['aceite_em']) && strtotime((string)$d['aceite_em']) ? gmdate('Y-m-d H:i:s', strtotime((string)$d['aceite_em'])) : agora(), (($d['aceita_novidades'] ?? '') === 'true') ? 1 : 0, agora(), mais('+48 hours')]);
   $pdo->commit();
+  // Indique e ganhe: grava quem indicou. Nunca derruba o cadastro.
+  try {
+    $rf = (string)($B['ref'] ?? ''); $rf = preg_match('/^[A-Za-z0-9]{4,12}$/', $rf) ? strtoupper($rf) : '';
+    if (strlen($rf) >= 4 && strlen($rf) <= 12) {
+      $q = $pdo->prepare('SELECT user_id FROM afiliados WHERE codigo=?'); $q->execute([$rf]); $ind = umc($q);
+      if ($ind && $ind !== $id) {
+        $wa = preg_replace('/\D/', '', (string)($d['whatsapp'] ?? ''));
+        $q = $pdo->prepare('SELECT whatsapp FROM perfis WHERE id=?'); $q->execute([$ind]); $waInd = preg_replace('/\D/', '', (string)umc($q));
+        if ($wa === '' || $wa !== $waInd) $pdo->prepare('INSERT INTO indicacoes (indicador,indicado,codigo,criado) VALUES (?,?,?,?)')->execute([$ind, $id, $rf, agora()]);
+      }
+    }
+  } catch (Throwable $e) { error_log('pne indicacao: ' . $e->getMessage()); }
   $tk = novo_token($id, 'confirma', '+3 days');
   $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
   enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta e começar o teste grátis de 48 horas, toque no botão abaixo.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');

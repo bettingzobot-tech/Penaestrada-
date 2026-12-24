@@ -26,6 +26,7 @@ function db(): PDO {
   $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
   if ($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $d->exec("SET time_zone='+00:00'");
   instalar_tabelas($d);
+  instalar_indicacoes($d);
   garantir_admins($d);
   return $d;
 }
@@ -41,6 +42,23 @@ function instalar_tabelas(PDO $d): void {
   $sql = file_get_contents(__DIR__ . '/schema.sql'); if ($sqlite) $sql = str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
   foreach (explode(';', $sql) as $q) { $q = trim($q); if ($q === '') continue; try { $d->exec($q); } catch (Throwable $e) { if (!preg_match('/already exists|Duplicate key name/i', $e->getMessage())) throw $e; } }
 }
+function instalar_indicacoes(PDO $d): void {
+  try { $d->query('SELECT 1 FROM indicacoes LIMIT 1'); return; } catch (Throwable $e) {}
+  $sqlite = $d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+  $ai = $sqlite ? 'AUTOINCREMENT' : 'AUTO_INCREMENT';
+  $q = [
+    'CREATE TABLE IF NOT EXISTS afiliados (user_id CHAR(36) NOT NULL PRIMARY KEY, codigo VARCHAR(12) NOT NULL UNIQUE, criado DATETIME NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS afil_config (chave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(200) NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS indicacoes (id INTEGER PRIMARY KEY ' . $ai . ', indicador CHAR(36) NOT NULL, indicado CHAR(36) NOT NULL UNIQUE, codigo VARCHAR(12) NOT NULL, criado DATETIME NOT NULL, status VARCHAR(10) NOT NULL DEFAULT \'pendente\', valor_cents INT, taxa INT, comissao_cents INT, confirmado_em DATETIME, pago_em DATETIME)',
+    'CREATE INDEX indicacoes_indicador ON indicacoes (indicador, status)',
+  ];
+  foreach ($q as $x) { try { $d->exec($x); } catch (Throwable $e) { if (!preg_match('/already exists|Duplicate key name/i', $e->getMessage())) throw $e; } }
+}
+function afil_taxa(): int {
+  $s = db()->prepare("SELECT valor FROM afil_config WHERE chave='taxa'"); $s->execute(); $v = umc($s);
+  return $v === false || $v === null ? 20 : max(1, min(50, (int)$v));
+}
+
 function um(PDOStatement $s) { $r = $s->fetch(); $s->closeCursor(); return $r; }
 function umc(PDOStatement $s) { $r = $s->fetchColumn(); $s->closeCursor(); return $r; }
 function agora(): string { return gmdate('Y-m-d H:i:s'); }
