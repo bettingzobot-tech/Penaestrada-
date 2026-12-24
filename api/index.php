@@ -27,9 +27,9 @@ case 'signup': {
   }
   $pdo = db();
   $x = $pdo->prepare('SELECT 1 FROM usuarios WHERE email=?'); $x->execute([$em]);
-  if ($x->fetchColumn()) erro('User already registered', 422);
+  if (umc($x)) erro('User already registered', 422);
   $doc = preg_replace('/\D/', '', (string)($d['documento'] ?? '')); $doc = substr($doc, 0, 14);
-  if ($doc !== '') { $x = $pdo->prepare('SELECT 1 FROM perfis WHERE documento=?'); $x->execute([$doc]); if ($x->fetchColumn()) erro('Documento duplicado: este CPF ou CNPJ já tem uma conta.', 422); }
+  if ($doc !== '') { $x = $pdo->prepare('SELECT 1 FROM perfis WHERE documento=?'); $x->execute([$doc]); if (umc($x)) erro('Documento duplicado: este CPF ou CNPJ já tem uma conta.', 422); }
   $id = uuid(); $cut = fn($k, $n) => mb_substr(trim((string)($d[$k] ?? '')), 0, $n);
   $pdo->beginTransaction();
   $pdo->prepare('INSERT INTO usuarios (id,email,senha,confirmado,criado) VALUES (?,?,?,0,?)')->execute([$id, $em, password_hash($pw, PASSWORD_DEFAULT), agora()]);
@@ -52,7 +52,7 @@ case 'confirmar': {
 case 'resend': {
   $em = strtolower(trim((string)($B['email'] ?? ''))); if (!email_ok($em)) erro('Invalid e-mail.');
   limite('resend' . $em, 4, 3600); limite('resendip' . ip(), 12, 3600);
-  $s = db()->prepare('SELECT id FROM usuarios WHERE email=? AND confirmado=0'); $s->execute([$em]); $id = $s->fetchColumn();
+  $s = db()->prepare('SELECT id FROM usuarios WHERE email=? AND confirmado=0'); $s->execute([$em]); $id = umc($s);
   if ($id) {
     $tk = novo_token((string)$id, 'confirma', '+3 days'); $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
     enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta, toque no botão abaixo.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
@@ -62,7 +62,7 @@ case 'resend': {
 case 'signin': {
   $em = strtolower(trim((string)($B['email'] ?? ''))); $pw = (string)($B['password'] ?? '');
   limite('login' . ip() . $em, 10, 900);
-  $s = db()->prepare('SELECT id,senha,confirmado FROM usuarios WHERE email=?'); $s->execute([$em]); $u = $s->fetch();
+  $s = db()->prepare('SELECT id,senha,confirmado FROM usuarios WHERE email=?'); $s->execute([$em]); $u = um($s);
   if (!$u || !password_verify($pw, $u['senha'])) erro('Invalid login credentials', 400);
   if (!(int)$u['confirmado']) erro('Email not confirmed', 400);
   sai(['session' => nova_sessao($u['id'])]);
@@ -77,7 +77,7 @@ case 'me': { $u = usuario(); sai(['user' => $u]); }
 case 'recover': {
   $em = strtolower(trim((string)($B['email'] ?? ''))); if (!email_ok($em)) erro('Invalid e-mail.');
   limite('rec' . $em, 4, 3600); limite('recip' . ip(), 12, 3600);
-  $s = db()->prepare('SELECT id FROM usuarios WHERE email=?'); $s->execute([$em]); $id = $s->fetchColumn();
+  $s = db()->prepare('SELECT id FROM usuarios WHERE email=?'); $s->execute([$em]); $id = umc($s);
   if ($id) {
     $tk = novo_token((string)$id, 'recupera', '+1 hour'); $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
     enviar_email($em, 'Nova senha · Pé na Estrada', "Olá!\n\nPara criar uma nova senha, toque no botão abaixo. O link vale por 1 hora.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", $volta . '#type=recovery&t=' . $tk, 'Criar nova senha');
@@ -101,4 +101,4 @@ case 'q': require __DIR__ . '/tabelas.php'; exit;
 case 'rpc': require __DIR__ . '/rpc.php'; exit;
 default: erro('Operação desconhecida.', 404);
 }
-} catch (PDOException $e) { error_log('pne: ' . $e->getMessage()); erro('Erro no servidor. Tente de novo.', 500); }
+} catch (PDOException $e) { error_log('pne: ' . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine()); erro('Erro no servidor. Tente de novo.', 500); }

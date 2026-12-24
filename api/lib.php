@@ -14,13 +14,13 @@ function db(): PDO {
   static $d = null;
   if ($d) return $d;
   $c = cfg();
-  if (!empty($c['DB_DSN'])) { $d = new PDO($c['DB_DSN'], $c['DB_USER'] ?? null, $c['DB_SENHA'] ?? null); }
+  if (!empty($c['DB_DSN'])) { $d = new PDO($c['DB_DSN'], $c['DB_USER'] ?? null, $c['DB_SENHA'] ?? null); if (strpos($c['DB_DSN'], 'sqlite:') === 0) { $d->exec('PRAGMA busy_timeout=15000'); try { if (strtolower((string)umc($d->query('PRAGMA journal_mode'))) !== 'wal') $d->exec('PRAGMA journal_mode=WAL'); } catch (Throwable $e) {} } }
   elseif (!empty($c['DB_NOME'])) { $d = new PDO('mysql:host=' . ($c['DB_HOST'] ?? 'localhost') . ';dbname=' . $c['DB_NOME'] . ';charset=utf8mb4', $c['DB_USER'] ?? '', $c['DB_SENHA'] ?? ''); }
   else {
     // Sem configuração: banco SQLite em arquivo, fora de public_html (sem senha para configurar).
     $dir = dirname(__DIR__, 2); $f = $dir . '/pne-dados.sqlite';
     if (!is_dir($dir) || !is_writable($dir)) { $dir = __DIR__ . '/dados'; if (!is_dir($dir)) @mkdir($dir, 0750); $f = $dir . '/pne-dados.sqlite'; @file_put_contents($dir . '/.htaccess', "Require all denied\n"); }
-    $d = new PDO('sqlite:' . $f); $d->exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
+    $d = new PDO('sqlite:' . $f, null, null, [PDO::ATTR_TIMEOUT => 15]); $d->exec('PRAGMA busy_timeout=15000'); try { if (strtolower((string)umc($d->query('PRAGMA journal_mode'))) !== 'wal') $d->exec('PRAGMA journal_mode=WAL'); } catch (Throwable $e) {} $d->exec('PRAGMA synchronous=NORMAL');
   }
   $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
   $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -32,7 +32,8 @@ function db(): PDO {
 function garantir_admins(PDO $d): void {
   $lista = array_filter(array_map('strtolower', array_map('trim', explode(',', (string)(cfg()['ADMIN_EMAIL'] ?? 'adrielribeiro983@gmail.com,contato@penaestrada.online')))));
   $q = $d->prepare($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'INSERT OR IGNORE INTO admins (email) VALUES (?)' : 'INSERT IGNORE INTO admins (email) VALUES (?)');
-  foreach ($lista as $e) $q->execute([$e]);
+  $t = $d->prepare('SELECT 1 FROM admins WHERE email=?');
+  foreach ($lista as $e) { $t->execute([$e]); if (!umc($t)) $q->execute([$e]); }
 }
 function instalar_tabelas(PDO $d): void {
   try { $d->query('SELECT 1 FROM ficha_hist LIMIT 1'); return; } catch (Throwable $e) {}
@@ -40,6 +41,8 @@ function instalar_tabelas(PDO $d): void {
   $sql = file_get_contents(__DIR__ . '/schema.sql'); if ($sqlite) $sql = str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
   foreach (explode(';', $sql) as $q) { $q = trim($q); if ($q === '') continue; try { $d->exec($q); } catch (Throwable $e) { if (!preg_match('/already exists|Duplicate key name/i', $e->getMessage())) throw $e; } }
 }
+function um(PDOStatement $s) { $r = $s->fetch(); $s->closeCursor(); return $r; }
+function umc(PDOStatement $s) { $r = $s->fetchColumn(); $s->closeCursor(); return $r; }
 function agora(): string { return gmdate('Y-m-d H:i:s'); }
 function mais(string $iv): string { return gmdate('Y-m-d H:i:s', strtotime($iv)); }
 function iso(?string $s): ?string { return $s ? str_replace(' ', 'T', $s) . 'Z' : null; }
@@ -49,7 +52,7 @@ function erro(string $m, int $code = 400): void { sai(['error' => ['message' => 
 function ip(): string { return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0'), 0, 45); }
 function limite(string $chave, int $max, int $segundos): void {
   $d = db(); $k = substr(hash('sha256', $chave), 0, 40);
-  $r = $d->prepare('SELECT n, ate FROM limites WHERE chave=?'); $r->execute([$k]); $x = $r->fetch();
+  $r = $d->prepare('SELECT n, ate FROM limites WHERE chave=?'); $r->execute([$k]); $x = um($r);
   if ($x && $x['ate'] > agora()) {
     if ((int)$x['n'] >= $max) erro('Too many requests. Rate limit: tente de novo em alguns minutos.', 429);
     $d->prepare('UPDATE limites SET n=n+1 WHERE chave=?')->execute([$k]);
@@ -85,19 +88,19 @@ function usuario(bool $exigir = true): ?array {
   $t = preg_replace('/^Bearer\s+/i', '', trim((string)$a));
   if (strlen($t) < 40) { if ($exigir) erro('JWT: sessão ausente. Entre de novo.', 401); return null; }
   $s = db()->prepare('SELECT u.id,u.email FROM sessoes s JOIN usuarios u ON u.id=s.user_id WHERE s.hash=? AND s.expira>?');
-  $s->execute([hash('sha256', $t), agora()]); $u = $s->fetch();
+  $s->execute([hash('sha256', $t), agora()]); $u = um($s);
   if (!$u) { if ($exigir) erro('JWT expired. Entre de novo.', 401); return null; }
   return $u;
 }
 function eh_admin(array $u): bool {
-  $s = db()->prepare('SELECT 1 FROM admins WHERE LOWER(email)=LOWER(?)'); $s->execute([$u['email']]); return (bool)$s->fetchColumn();
+  $s = db()->prepare('SELECT 1 FROM admins WHERE LOWER(email)=LOWER(?)'); $s->execute([$u['email']]); return (bool)umc($s);
 }
 function nova_sessao(string $uid): array {
   $t = bin2hex(random_bytes(32)); $exp = mais('+60 days');
   db()->prepare('INSERT INTO sessoes (hash,user_id,criado,expira) VALUES (?,?,?,?)')->execute([hash('sha256', $t), $uid, agora(), $exp]);
   db()->prepare('DELETE FROM sessoes WHERE expira<?')->execute([agora()]);
   $e = db()->prepare('SELECT email FROM usuarios WHERE id=?'); $e->execute([$uid]);
-  return ['access_token' => $t, 'token_type' => 'bearer', 'expires_at' => strtotime($exp), 'user' => ['id' => $uid, 'email' => $e->fetchColumn()]];
+  return ['access_token' => $t, 'token_type' => 'bearer', 'expires_at' => strtotime($exp), 'user' => ['id' => $uid, 'email' => umc($e)]];
 }
 function novo_token(string $uid, string $tipo, string $dur): string {
   $t = bin2hex(random_bytes(24));
@@ -107,7 +110,7 @@ function novo_token(string $uid, string $tipo, string $dur): string {
 }
 function usa_token(string $t, string $tipo): ?string {
   $s = db()->prepare('SELECT user_id FROM tokens WHERE hash=? AND tipo=? AND expira>?'); $s->execute([hash('sha256', $t), $tipo, agora()]);
-  $u = $s->fetchColumn(); if (!$u) return null;
+  $u = umc($s); if (!$u) return null;
   db()->prepare('DELETE FROM tokens WHERE hash=?')->execute([hash('sha256', $t)]); return (string)$u;
 }
 function email_ok(string $e): bool { return strlen($e) <= 190 && (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }

@@ -10,7 +10,7 @@ if (in_array($fn, ['eh_admin', 'liberar_plano', 'revogar_plano'], true)) {
   $em = strtolower(trim((string)($P['p_email'] ?? '')));
   if ($fn === 'revogar_plano') { $pdo->prepare('UPDATE perfis SET plano_ate=? WHERE LOWER(email)=?')->execute([agora(), $em]); sai(['data' => null]); }
   $dias = (int)($P['p_dias'] ?? 0); if ($dias < 1 || $dias > 3660) erro('dias invalidos');
-  $s = $pdo->prepare('SELECT plano_ate FROM perfis WHERE LOWER(email)=?'); $s->execute([$em]); $r = $s->fetch();
+  $s = $pdo->prepare('SELECT plano_ate FROM perfis WHERE LOWER(email)=?'); $s->execute([$em]); $r = um($s);
   if (!$r) erro('cliente nao encontrado');
   $base = max(strtotime((string)($r['plano_ate'] ?: '1970-01-01')), time());
   $novo = gmdate('Y-m-d H:i:s', $base + $dias * 86400);
@@ -29,7 +29,7 @@ function falha_pin(PDO $pdo, array $f): void {
   $pdo->prepare('UPDATE fichas SET tentativas=?, bloqueio_ate=? WHERE id=?')->execute([$n >= 5 ? 0 : $n, $n >= 5 ? mais('+15 minutes') : $f['bloqueio_ate'], $f['id']]);
 }
 $pdo->beginTransaction();
-$q = $pdo->prepare('SELECT * FROM fichas WHERE token_hash=?' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')); $q->execute([$h]); $f = $q->fetch();
+$q = $pdo->prepare('SELECT * FROM fichas WHERE token_hash=?' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')); $q->execute([$h]); $f = um($q);
 $fim = function (array $d) use ($pdo) { $pdo->commit(); sai(['data' => $d]); };
 if (!$f || (int)$f['revogada'] || $f['expira'] < agora()) $fim(['erro' => 'invalido']);
 if ($f['bloqueio_ate'] && $f['bloqueio_ate'] > agora()) $fim(['erro' => 'bloqueado']);
