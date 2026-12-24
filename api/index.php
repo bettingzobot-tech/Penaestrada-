@@ -5,11 +5,14 @@ header('X-Content-Type-Options: nosniff');
 $op = (string)($_GET['op'] ?? '');
 $B = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  $raw = file_get_contents('php://input');
-  if (strlen($raw) > 900000) erro('Pedido grande demais.', 413);
+  // cronogramas levam foto e logo: só essa operação aceita pedidos maiores
+  $max = $op === 'cron' ? 4500000 : 900000;
+  if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) erro('Pedido grande demais.', 413);
+  $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+  if (strlen($raw) > $max) erro('Pedido grande demais.', 413);
   $B = json_decode($raw, true); if (!is_array($B)) $B = [];
 }
-try { db(); } catch (Throwable $e) { erro('Servidor indisponível. Tente de novo em instantes.', 503); }
+try { db(); copia_do_dia(); } catch (Throwable $e) { erro('Servidor indisponível. Tente de novo em instantes.', 503); }
 
 try {
 switch ($op) {
@@ -36,7 +39,7 @@ case 'signup': {
   $pdo->prepare('INSERT INTO usuarios (id,email,senha,confirmado,criado) VALUES (?,?,?,0,?)')->execute([$id, $em, password_hash($pw, PASSWORD_DEFAULT), agora()]);
   $pdo->prepare('INSERT INTO perfis (id,email,tipo,documento,razao_social,nome,whatsapp,cep,rua,numero,complemento,bairro,cidade,uf,artista,funcao,aceite_em,aceita_novidades,criado_em,teste_ate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     ->execute([$id, $em, $cut('tipo', 2), $doc ?: null, $cut('razao_social', 140), $cut('nome', 120), $cut('whatsapp', 20), $cut('cep', 8), $cut('rua', 140), $cut('numero', 12), $cut('complemento', 60), $cut('bairro', 80), $cut('cidade', 80), $cut('uf', 2), $cut('artista', 120), $cut('funcao', 60),
-      !empty($d['aceite_em']) && strtotime((string)$d['aceite_em']) ? gmdate('Y-m-d H:i:s', strtotime((string)$d['aceite_em'])) : agora(), (($d['aceita_novidades'] ?? '') === 'true') ? 1 : 0, agora(), mais('+48 hours')]);
+      !empty($d['aceite_em']) && strtotime((string)$d['aceite_em']) ? gmdate('Y-m-d H:i:s', strtotime((string)$d['aceite_em'])) : agora(), (($d['aceita_novidades'] ?? '') === 'true') ? 1 : 0, agora(), agora()]); // o teste só começa em confirmar_conta()
   $pdo->commit();
   // Indique e ganhe: grava quem indicou. Nunca derruba o cadastro.
   try {
@@ -58,7 +61,7 @@ case 'signup': {
 case 'confirmar': {
   $u = usa_token((string)($_GET['t'] ?? ''), 'confirma');
   $volta = mesma_origem((string)($_GET['r'] ?? ''), 'entrar.html');
-  if ($u) db()->prepare('UPDATE usuarios SET confirmado=1 WHERE id=?')->execute([$u]);
+  if ($u) confirmar_conta($u);
   header('Location: ' . $volta . ($u ? '' : (strpos($volta, '#') === false ? '#error_description=link+invalido' : '')));
   exit;
 }
@@ -74,9 +77,13 @@ case 'resend': {
 }
 case 'signin': {
   $em = strtolower(trim((string)($B['email'] ?? ''))); $pw = (string)($B['password'] ?? '');
-  limite('login' . ip() . $em, 10, 900);
+  // só senha errada conta: por aparelho e conta, por conta e por endereço de internet
+  $lim = [['login' . ip() . '|' . $em, 10, 900], ['loginconta|' . $em, 50, 3600], ['loginip|' . ip(), 60, 900]];
+  foreach ($lim as [$k, $max, $seg]) limite_confere($k, $max);
   $s = db()->prepare('SELECT id,senha,confirmado FROM usuarios WHERE email=?'); $s->execute([$em]); $u = um($s);
-  if (!$u || !password_verify($pw, $u['senha'])) erro('Invalid login credentials', 400);
+  // sem conta, confere uma senha qualquer para gastar o mesmo tempo
+  $ok = password_verify($pw, $u ? $u['senha'] : '$2y$10$tso./VVUYdSHZYAVGE.UWePqLuL58PWWM1gevXh3JDtzi5Zmsrmze');
+  if (!$u || !$ok) { foreach ($lim as [$k, , $seg]) limite_soma($k, $seg); erro('Invalid login credentials', 400); }
   if (!(int)$u['confirmado']) erro('Email not confirmed', 400);
   sai(['session' => nova_sessao($u['id'])]);
 }
@@ -86,7 +93,7 @@ case 'signout': {
   if (strlen($t) >= 40) db()->prepare('DELETE FROM sessoes WHERE hash=?')->execute([hash('sha256', $t)]);
   sai(['ok' => true]);
 }
-case 'me': { $u = usuario(); sai(['user' => $u]); }
+case 'me': { $u = usuario(); sai(['user' => ['id' => $u['id'], 'email' => $u['email']]]); }
 case 'recover': {
   $em = strtolower(trim((string)($B['email'] ?? ''))); if (!email_ok($em)) erro('Invalid e-mail.');
   limite('rec' . $em, 4, 3600); limite('recip' . ip(), 12, 3600);
@@ -102,14 +109,35 @@ case 'setpass': {
   limite('setpass' . ip(), 20, 3600);
   if (!empty($B['recovery'])) {
     $uid = usa_token((string)$B['recovery'], 'recupera'); if (!$uid) erro('Link vencido ou já usado.', 400);
-    db()->prepare('UPDATE usuarios SET senha=?, confirmado=1 WHERE id=?')->execute([password_hash($pw, PASSWORD_DEFAULT), $uid]);
+    db()->prepare('UPDATE usuarios SET senha=? WHERE id=?')->execute([password_hash($pw, PASSWORD_DEFAULT), $uid]);
+    confirmar_conta($uid);
     db()->prepare('DELETE FROM sessoes WHERE user_id=?')->execute([$uid]);
     sai(['session' => nova_sessao($uid)]);
   }
   $u = usuario();
   db()->prepare('UPDATE usuarios SET senha=? WHERE id=?')->execute([password_hash($pw, PASSWORD_DEFAULT), $u['id']]);
+  db()->prepare('DELETE FROM sessoes WHERE user_id=? AND hash<>?')->execute([$u['id'], $u['sessao']]);
   sai(['ok' => true]);
 }
+case 'excluir': { // apaga a conta e tudo o que é dela; pede a senha de novo
+  $u = usuario(); $pdo = db();
+  limite_confere('excluir' . $u['id'], 5);
+  $s = $pdo->prepare('SELECT senha FROM usuarios WHERE id=?'); $s->execute([$u['id']]);
+  if (!password_verify((string)($B['password'] ?? ''), (string)umc($s))) { limite_soma('excluir' . $u['id'], 900); erro('Senha incorreta.', 400); }
+  if (eh_admin($u)) erro('A conta de administrador não pode ser excluída por aqui.', 403);
+  $s = $pdo->prepare('SELECT documento FROM perfis WHERE id=?'); $s->execute([$u['id']]); $marcas = marcas_teste((string)$u['email'], (string)umc($s));
+  $pdo->beginTransaction();
+  try {
+    foreach ($marcas as $m) { $pdo->prepare('DELETE FROM testes_usados WHERE marca=?')->execute([$m]); $pdo->prepare('INSERT INTO testes_usados (marca,criado) VALUES (?,?)')->execute([$m, agora()]); }
+    $pdo->prepare('DELETE FROM ficha_hist WHERE ficha IN (SELECT id FROM fichas WHERE owner=?)')->execute([$u['id']]);
+    // indicações com comissão confirmada ficam, sem nome nem e-mail, para a conta de comissões fechar
+    $pdo->prepare("DELETE FROM indicacoes WHERE status IN ('pendente','recusada') AND (indicador=? OR indicado=?)")->execute([$u['id'], $u['id']]);
+    foreach (['fichas' => 'owner', 'cronogramas' => 'user_id', 'afiliados' => 'user_id', 'tokens' => 'user_id', 'sessoes' => 'user_id', 'perfis' => 'id', 'usuarios' => 'id'] as $tab => $col) $pdo->prepare("DELETE FROM $tab WHERE $col=?")->execute([$u['id']]);
+    $pdo->commit();
+  } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+  sai(['ok' => true]);
+}
+case 'cron': require __DIR__ . '/cronogramas.php'; exit;
 case 'q': require __DIR__ . '/tabelas.php'; exit;
 case 'rpc': require __DIR__ . '/rpc.php'; exit;
 default: erro('Operação desconhecida.', 404);

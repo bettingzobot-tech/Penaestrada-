@@ -2,6 +2,11 @@
 # O GitHub Pages ignora este arquivo. Cada bloco só vale se o módulo existir.
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Um endereço só: www vai para o endereço sem www. mudar.html fica de fora porque é por ela que o
+# app busca os cronogramas que ficaram guardados no navegador com o endereço www.
+RewriteCond %{HTTP_HOST} ^www\.penaestrada\.online$ [NC]
+RewriteCond %{REQUEST_URI} !^/mudar\.html$
+RewriteRule ^ https://penaestrada.online%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
@@ -21,10 +26,15 @@ Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set X-Frame-Options "SAMEORIGIN"
 Header always set Strict-Transport-Security "max-age=31536000"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de https://router.project-osrm.org https://viacep.com.br https://api.open-meteo.com https://archive-api.open-meteo.com; worker-src 'self' blob:; frame-src 'none'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de https://router.project-osrm.org https://viacep.com.br https://api.open-meteo.com https://archive-api.open-meteo.com; worker-src 'self' blob:; frame-src https://www.penaestrada.online https://challenges.cloudflare.com; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 Header always set Permissions-Policy "geolocation=(), payment=(), usb=(), camera=(), interest-cohort=()"
 Header always set Cross-Origin-Opener-Policy "same-origin"
 Header unset X-Powered-By
+# mudar.html só pode ser aberta dentro do próprio app
+<Files "mudar.html">
+Header always unset X-Frame-Options
+Header always set Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors https://penaestrada.online"
+</Files>
 </IfModule>
 DirectoryIndex index.html
 Options -Indexes

@@ -25,13 +25,15 @@ if ($fn === 'lic_resgatar') {
   if (!empty($L['e']) && strtolower((string)$L['e']) !== strtolower((string)$u['email'])) erro('Esta licença foi emitida para outro e-mail. Entre com a conta certa.');
   if (!empty($L['a']) && (int)$L['a'] < time() * 1000) erro('Esta licença venceu antes de ser ativada. Peça uma nova.');
   $dias = min((int)$L['d'], 3660);
-  try { $pdo->prepare('INSERT INTO licencas_usadas (lic_id, user_id, dias, criado) VALUES (?, ?, ?, ?)')->execute([substr((string)$L['id'], 0, 80), $u['id'], $dias, agora()]); }
-  catch (Throwable $e) { erro('Esta licença já foi usada.'); }
   $s = $pdo->prepare('SELECT plano_ate FROM perfis WHERE id=?'); $s->execute([$u['id']]); $r = um($s);
   if (!$r) erro('Complete o cadastro antes de ativar.');
+  $pdo->beginTransaction(); // licença e prazo entram juntos: se um falhar, a licença não é gasta
+  try { $pdo->prepare('INSERT INTO licencas_usadas (lic_id, user_id, dias, criado) VALUES (?, ?, ?, ?)')->execute([substr((string)$L['id'], 0, 80), $u['id'], $dias, agora()]); }
+  catch (Throwable $e) { $pdo->rollBack(); erro('Esta licença já foi usada.', 409); }
   $base = max(strtotime((string)($r['plano_ate'] ?: '1970-01-01')), time());
   $novo = gmdate('Y-m-d H:i:s', $base + $dias * 86400);
   $pdo->prepare('UPDATE perfis SET plano_ate=? WHERE id=?')->execute([$novo, $u['id']]);
+  $pdo->commit();
   sai(['data' => ['plano_ate' => iso($novo), 'dias' => $dias]]);
 }
 if ($fn === 'direito') {
@@ -71,7 +73,7 @@ if (in_array($fn, ['afil_meu', 'afil_lista', 'afil_confirmar', 'afil_pagar', 'af
     sai(['data' => $t]);
   }
   if ($fn === 'afil_lista') {
-    $q = $pdo->query('SELECT i.id,i.criado,i.status,i.valor_cents,i.taxa,i.comissao_cents,i.confirmado_em,i.pago_em,a.email AS indicador_email,b.email AS indicado_email FROM indicacoes i JOIN usuarios a ON a.id=i.indicador JOIN usuarios b ON b.id=i.indicado ORDER BY i.id DESC LIMIT 500');
+    $q = $pdo->query('SELECT i.id,i.criado,i.status,i.valor_cents,i.taxa,i.comissao_cents,i.confirmado_em,i.pago_em,COALESCE(a.email,\'(conta excluída)\') AS indicador_email,COALESCE(b.email,\'(conta excluída)\') AS indicado_email FROM indicacoes i LEFT JOIN usuarios a ON a.id=i.indicador LEFT JOIN usuarios b ON b.id=i.indicado ORDER BY i.id DESC LIMIT 500');
     $o = [];
     foreach ($q->fetchAll() as $x) { foreach (['criado', 'confirmado_em', 'pago_em'] as $k) $x[$k] = iso($x[$k]); foreach (['valor_cents', 'taxa', 'comissao_cents', 'id'] as $k) if ($x[$k] !== null) $x[$k] = (int)$x[$k]; $o[] = $x; }
     sai(['data' => ['taxa' => afil_taxa(), 'itens' => $o]]);

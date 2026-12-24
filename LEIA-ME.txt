@@ -1,24 +1,23 @@
-PÉ NA ESTRADA - SITE PRONTO PARA PUBLICAR
+PÉ NA ESTRADA - SITE v126 (Hostinger, PHP + SQLite)
 
-Arquivos:
-  index.html  = página de vendas (endereço principal)
-  app.html    = o aplicativo (os clientes abrem por aqui)
-  exemplo.jpg = imagem de exemplo da página de vendas
+ANTES DE PUBLICAR
+  1. No hPanel, Gerenciador de arquivos: baixe uma cópia de public_html e do arquivo pne-dados.sqlite
+     (fica em domains/penaestrada.online, uma pasta acima de public_html).
 
-PUBLICAR EM 2 MINUTOS (Netlify, grátis):
-  1. Entre em app.netlify.com/drop (crie a conta grátis).
-  2. Arraste esta PASTA inteira para a página.
-  3. Ele gera um link do tipo https://nome-aleatorio.netlify.app
-  4. Em Site configuration > Change site name, escolha um nome (ex: penaestrada).
-  Links finais:
-     vendas: https://SEUNOME.netlify.app
-     app:    https://SEUNOME.netlify.app/app.html
+PUBLICAR
+  2. Envie o CONTEÚDO deste zip para dentro de public_html, substituindo os arquivos.
+     Confira se o .htaccess e a pasta api foram junto.
+  3. Não apague pne-dados.sqlite nem pne-config.php. As tabelas novas são criadas sozinhas.
 
-Alternativas grátis: Cloudflare Pages (Upload assets) ou GitHub Pages.
-Domínio próprio (ex: penaestrada.com.br): compre no Registro.br e ligue em Domain management do Netlify.
+CONFERIR
+  4. Abra www.penaestrada.online: o endereço deve virar penaestrada.online.
+  5. Entre no app em dois aparelhos com a mesma conta. O cronograma feito em um aparece no outro.
+  6. No dia seguinte, veja se existe domains/penaestrada.online/pne-backups com um arquivo pne-AAAA-MM-DD.
 
-VENDER:
-  O cliente pede o teste pelo WhatsApp e recebe um código de codigos-de-teste-48h.txt (vale 48 horas).
-  Depois, ele paga (Pix ou link) e você manda um código do arquivo codigos-de-acesso.txt.
-  Cada código libera 30 dias. Para planos maiores, envie vários códigos
-  (semestral = 6 códigos, anual = 12) ou peça para gerar códigos de 180/365 dias.
+VOLTAR ATRÁS
+  Envie de novo a cópia de public_html do passo 1. O banco continua servindo para a versão anterior.
+
+CÓPIA DE SEGURANÇA
+  O site faz uma cópia por dia no primeiro acesso e guarda as 14 últimas, no mesmo servidor.
+  Baixe uma delas de vez em quando para o seu computador.
+  Para fazer na hora: php /home/SEU_USUARIO/domains/penaestrada.online/public_html/api/backup.php

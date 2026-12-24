@@ -26,7 +26,7 @@ function db(): PDO {
   $d->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
   if ($d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $d->exec("SET time_zone='+00:00'");
   instalar_tabelas($d);
-  instalar_indicacoes($d); instalar_licencas($d);
+  instalar_indicacoes($d); instalar_licencas($d); instalar_cronogramas($d);
   garantir_admins($d);
   return $d;
 }
@@ -79,6 +79,17 @@ function limite(string $chave, int $max, int $segundos): void {
     $d->prepare('INSERT INTO limites (chave,n,ate) VALUES (?,1,?)')->execute([$k, mais("+$segundos seconds")]);
   }
 }
+// Limite que só conta tentativas erradas: confere antes, soma depois do erro.
+function limite_confere(string $chave, int $max): void {
+  $r = db()->prepare('SELECT n FROM limites WHERE chave=? AND ate>?'); $r->execute([substr(hash('sha256', $chave), 0, 40), agora()]);
+  if ((int)umc($r) >= $max) erro('Too many requests. Rate limit: tente de novo em alguns minutos.', 429);
+}
+function limite_soma(string $chave, int $segundos): void {
+  $d = db(); $k = substr(hash('sha256', $chave), 0, 40);
+  $d->prepare('DELETE FROM limites WHERE ate<=?')->execute([agora()]);
+  $q = $d->prepare('UPDATE limites SET n=n+1 WHERE chave=?'); $q->execute([$k]);
+  if (!$q->rowCount()) { try { $d->prepare('INSERT INTO limites (chave,n,ate) VALUES (?,1,?)')->execute([$k, mais("+$segundos seconds")]); } catch (PDOException $e) { $q->execute([$k]); } }
+}
 function enviar_email(string $para, string $assunto, string $texto, ?string $link = null, string $botao = 'Abrir'): bool {
   $c = cfg(); $de = $c['EMAIL_DE'] ?? 'contato@penaestrada.online';
   $esc = fn($t) => nl2br(htmlspecialchars($t, ENT_QUOTES, 'UTF-8'));
@@ -108,6 +119,7 @@ function usuario(bool $exigir = true): ?array {
   $s = db()->prepare('SELECT u.id,u.email FROM sessoes s JOIN usuarios u ON u.id=s.user_id WHERE s.hash=? AND s.expira>?');
   $s->execute([hash('sha256', $t), agora()]); $u = um($s);
   if (!$u) { if ($exigir) erro('JWT expired. Entre de novo.', 401); return null; }
+  $u['sessao'] = hash('sha256', $t);
   return $u;
 }
 function eh_admin(array $u): bool {
@@ -130,6 +142,28 @@ function usa_token(string $t, string $tipo): ?string {
   $s = db()->prepare('SELECT user_id FROM tokens WHERE hash=? AND tipo=? AND expira>?'); $s->execute([hash('sha256', $t), $tipo, agora()]);
   $u = umc($s); if (!$u) return null;
   db()->prepare('DELETE FROM tokens WHERE hash=?')->execute([hash('sha256', $t)]); return (string)$u;
+}
+// O teste de 48 horas começa quando o e-mail é confirmado (só na primeira vez).
+function confirmar_conta(string $uid): void {
+  $d = db();
+  $q = $d->prepare('UPDATE usuarios SET confirmado=1 WHERE id=? AND confirmado=0'); $q->execute([$uid]);
+  if (!$q->rowCount()) return;
+  $s = $d->prepare('SELECT email,documento FROM perfis WHERE id=?'); $s->execute([$uid]); $p = um($s);
+  if (!$p || teste_ja_usado((string)$p['email'], (string)$p['documento'])) return;
+  $d->prepare('UPDATE perfis SET teste_ate=? WHERE id=?')->execute([mais('+48 hours'), $uid]);
+}
+// Quem excluiu a conta não ganha outro teste grátis. Guarda só um código que não revela o e-mail nem o documento.
+function marcas_teste(string $email, string $doc): array {
+  $s = db()->query("SELECT valor FROM afil_config WHERE chave='sign_priv'"); $k = (string)umc($s);
+  if ($k === '') { chave_assinatura(); $s = db()->query("SELECT valor FROM afil_config WHERE chave='sign_priv'"); $k = (string)umc($s); }
+  $o = [hash_hmac('sha256', 'e:' . strtolower($email), $k)];
+  if ($doc !== '') $o[] = hash_hmac('sha256', 'd:' . $doc, $k);
+  return $o;
+}
+function teste_ja_usado(string $email, string $doc): bool {
+  $q = db()->prepare('SELECT 1 FROM testes_usados WHERE marca=?');
+  foreach (marcas_teste($email, $doc) as $m) { $q->execute([$m]); if (umc($q)) return true; }
+  return false;
 }
 function email_ok(string $e): bool { return strlen($e) <= 190 && (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
 
@@ -183,4 +217,50 @@ function lic_verificar(string $raw): ?array {
 function instalar_licencas($d) {
   $ai = $d->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'AUTOINCREMENT' : 'AUTO_INCREMENT';
   $d->exec('CREATE TABLE IF NOT EXISTS licencas_usadas (lic_id VARCHAR(80) PRIMARY KEY, user_id CHAR(36) NOT NULL, dias INT NOT NULL, criado VARCHAR(30) NOT NULL)');
+}
+
+/* Cronogramas guardados na conta. rev sobe a cada gravação e evita que um aparelho apague o que outro gravou. */
+function instalar_cronogramas(PDO $d): void {
+  try { $d->query('SELECT 1 FROM testes_usados LIMIT 1'); return; } catch (Throwable $e) {}
+  $d->exec('CREATE TABLE IF NOT EXISTS cronogramas (user_id CHAR(36) NOT NULL, id VARCHAR(40) NOT NULL, dados LONGTEXT NOT NULL, tam INT NOT NULL, rev INT NOT NULL, apagado TINYINT NOT NULL DEFAULT 0, atualizado DATETIME NOT NULL, PRIMARY KEY (user_id, id))');
+  $d->exec('CREATE TABLE IF NOT EXISTS testes_usados (marca CHAR(64) NOT NULL PRIMARY KEY, criado DATETIME NOT NULL)');
+}
+
+/* Cópia de segurança do banco SQLite. Devolve o caminho da cópia ou lança erro. */
+function arquivo_sqlite(): ?string {
+  $c = cfg();
+  if (!empty($c['DB_DSN'])) return strpos($c['DB_DSN'], 'sqlite:') === 0 ? substr($c['DB_DSN'], 7) : null;
+  if (!empty($c['DB_NOME'])) return null;
+  $f = dirname(__DIR__, 2) . '/pne-dados.sqlite';
+  return is_file($f) ? $f : __DIR__ . '/dados/pne-dados.sqlite';
+}
+function copia_seguranca(string $f): string {
+  $pasta = dirname($f) . '/pne-backups'; if (!is_dir($pasta)) @mkdir($pasta, 0750, true);
+  if (!is_file($pasta . '/.htaccess')) @file_put_contents($pasta . '/.htaccess', "Require all denied\n");
+  $livre = @disk_free_space($pasta);
+  if ($livre !== false && $livre < 3 * filesize($f)) throw new RuntimeException('Pouco espaço em disco para a cópia.');
+  $dest = $pasta . '/pne-' . date('Y-m-d-His') . '-' . bin2hex(random_bytes(2)) . '.sqlite';
+  $d = new PDO('sqlite:' . $f, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); $d->exec('PRAGMA busy_timeout=15000');
+  $d->exec('VACUUM INTO ' . $d->quote($dest)); @chmod($dest, 0640);
+  $chk = (new PDO('sqlite:' . $dest))->query('PRAGMA integrity_check')->fetchColumn();
+  if ($chk !== 'ok') { @unlink($dest); throw new RuntimeException('Cópia com erro de integridade, descartada.'); }
+  $todos = glob($pasta . '/pne-*.sqlite'); sort($todos);
+  while (count($todos) > 14) @unlink(array_shift($todos));
+  return $dest;
+}
+/* Faz a cópia do dia sozinha, depois de responder ao primeiro acesso do dia. Não depende do cron. */
+function copia_do_dia(): void {
+  $f = arquivo_sqlite(); if (!$f || !is_file($f)) return;
+  $marca = dirname($f) . '/pne-backups/.ultima';
+  if (is_file($marca) && filemtime($marca) > time() - 86400) return;
+  register_shutdown_function(function () use ($f, $marca) {
+    ignore_user_abort(true);
+    if (function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    if (!is_dir(dirname($marca))) @mkdir(dirname($marca), 0750, true);
+    $t = @fopen($marca, 'c'); if (!$t || !flock($t, LOCK_EX | LOCK_NB)) return;
+    clearstatcache();
+    if (filesize($marca) > 0 && filemtime($marca) > time() - 86400) return;
+    ftruncate($t, 0); fwrite($t, date('c')); fflush($t); // marca antes: se falhar, tenta só amanhã
+    try { copia_seguranca($f); } catch (Throwable $e) { error_log('pne copia: ' . $e->getMessage()); }
+  });
 }
