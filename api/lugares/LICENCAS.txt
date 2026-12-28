@@ -1,0 +1,4 @@
+Lugares e hotéis: Overture Maps Foundation, tema Places, versão 2026-12-16.0 (https://docs.overturemaps.org/attribution).
+Fontes: Meta, Microsoft, PinMeTo, Uberall, DAC e OpenTravel Alliance (CDLA Permissive 2.0); AllThePlaces (CC0 1.0);
+Foursquare (Apache License 2.0). Copyright 2024 Foursquare Labs, Inc. All rights reserved. Foursquare data was transformed to the Overture schema.
+Os dados foram filtrados e reorganizados para o Pé na Estrada.

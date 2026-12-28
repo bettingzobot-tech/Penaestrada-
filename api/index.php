@@ -146,6 +146,7 @@ case 'excluir': { // apaga a conta e tudo o que é dela; pede a senha de novo
   } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
   sai(['ok' => true]);
 }
+case 'lugares': require __DIR__ . '/alertas.php'; require __DIR__ . '/lugares.php'; eq_instalar(); lg_atende($B); exit;
 case 'cron': require __DIR__ . '/cronogramas.php'; exit;
 case 'equipe-atalho': { // ícone da tela de início: abre o mesmo link
   $t = (string)($_GET['t'] ?? ''); if (!preg_match('/^[A-Za-z0-9_-]{24}$/', $t)) erro('Link inválido.', 404);

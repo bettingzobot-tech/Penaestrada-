@@ -1,5 +1,5 @@
 Options -Indexes
-<FilesMatch "^(lib\.php|backup\.php|tabelas\.php|rpc\.php|cronogramas\.php|alertas\.php|disparo\.php|schema\.sql|config.*\.php)$">
+<FilesMatch "^(lib\.php|backup\.php|tabelas\.php|rpc\.php|cronogramas\.php|lugares\.php|alertas\.php|disparo\.php|schema\.sql|config.*\.php)$">
 Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>
