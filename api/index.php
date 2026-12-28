@@ -126,18 +126,28 @@ case 'excluir': { // apaga a conta e tudo o que é dela; pede a senha de novo
   if (!password_verify((string)($B['password'] ?? ''), (string)umc($s))) { limite_soma('excluir' . $u['id'], 900); erro('Senha incorreta.', 400); }
   if (eh_admin($u)) erro('A conta de administrador não pode ser excluída por aqui.', 403);
   $s = $pdo->prepare('SELECT documento FROM perfis WHERE id=?'); $s->execute([$u['id']]); $marcas = marcas_teste((string)$u['email'], (string)umc($s));
+  require_once __DIR__ . '/alertas.php'; eq_instalar();
   $pdo->beginTransaction();
   try {
     foreach ($marcas as $m) { $pdo->prepare('DELETE FROM testes_usados WHERE marca=?')->execute([$m]); $pdo->prepare('INSERT INTO testes_usados (marca,criado) VALUES (?,?)')->execute([$m, agora()]); }
     $pdo->prepare('DELETE FROM ficha_hist WHERE ficha IN (SELECT id FROM fichas WHERE owner=?)')->execute([$u['id']]);
     // indicações com comissão confirmada ficam, sem nome nem e-mail, para a conta de comissões fechar
     $pdo->prepare("DELETE FROM indicacoes WHERE status IN ('pendente','recusada') AND (indicador=? OR indicado=?)")->execute([$u['id'], $u['id']]);
-    foreach (['fichas' => 'owner', 'cronogramas' => 'user_id', 'afiliados' => 'user_id', 'tokens' => 'user_id', 'sessoes' => 'user_id', 'perfis' => 'id', 'usuarios' => 'id'] as $tab => $col) $pdo->prepare("DELETE FROM $tab WHERE $col=?")->execute([$u['id']]);
+    foreach (['equipe_disparos', 'equipe_celulares'] as $tab) $pdo->prepare("DELETE FROM $tab WHERE envio IN (SELECT id FROM equipe_envios WHERE user_id=?)")->execute([$u['id']]);
+    foreach (['equipe_envios' => 'user_id', 'fichas' => 'owner', 'cronogramas' => 'user_id', 'afiliados' => 'user_id', 'tokens' => 'user_id', 'sessoes' => 'user_id', 'perfis' => 'id', 'usuarios' => 'id'] as $tab => $col) $pdo->prepare("DELETE FROM $tab WHERE $col=?")->execute([$u['id']]);
     $pdo->commit();
   } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
   sai(['ok' => true]);
 }
 case 'cron': require __DIR__ . '/cronogramas.php'; exit;
+case 'equipe-atalho': { // ícone da tela de início: abre o mesmo link
+  $t = (string)($_GET['t'] ?? ''); if (!preg_match('/^[A-Za-z0-9_-]{24}$/', $t)) erro('Link inválido.', 404);
+  header('Content-Type: application/manifest+json; charset=utf-8');
+  echo json_encode(['id' => '/equipe.html?t=' . $t, 'name' => 'Horários da equipe', 'short_name' => 'Horários', 'start_url' => '/equipe.html?t=' . $t, 'scope' => '/equipe.html', 'display' => 'standalone', 'background_color' => '#0b0d12', 'theme_color' => '#0b0d12', 'lang' => 'pt-BR',
+    'icons' => [['src' => '/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png'], ['src' => '/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png']]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+  exit;
+}
+case 'equipe': require __DIR__ . '/alertas.php'; eq_instalar(); eq_atende($B); exit;
 case 'q': require __DIR__ . '/tabelas.php'; exit;
 case 'rpc': require __DIR__ . '/rpc.php'; exit;
 default: erro('Operação desconhecida.', 404);
