@@ -100,7 +100,7 @@ function enviar_email(string $para, string $assunto, string $texto, ?string $lin
   $html .= '</div>';
   if (!empty($c['MAIL_LOG'])) { file_put_contents($c['MAIL_LOG'], "TO:$para\nSUBJ:$assunto\n$texto\n\n$link\n----\n", FILE_APPEND); return true; }
   $b = 'pne' . bin2hex(random_bytes(8));
-  $h = "From: Pé na Estrada <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"";
+  $h = "From: =?UTF-8?B?" . base64_encode('Pé na Estrada') . "?= <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"";
   $corpo = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($plano)) . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$b--";
   return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $corpo, $h, '-f' . $de);
 }

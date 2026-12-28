@@ -37,6 +37,7 @@ Header always set Content-Security-Policy "default-src 'none'; script-src 'unsaf
 </Files>
 </IfModule>
 DirectoryIndex index.html
+ErrorDocument 404 /404.html
 Options -Indexes
 # Arquivos de anotação do projeto não devem ser públicos.
 <FilesMatch "^(README\.md|LEIA-ME\.txt)$">
