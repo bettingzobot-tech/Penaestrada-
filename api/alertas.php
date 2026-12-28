@@ -3,7 +3,7 @@
 // os avisos no próprio celular. Quem dispara os avisos na hora certa é o disparo.php (tarefa agendada).
 if (!function_exists('db')) exit;
 
-const EQ_SO_ADMIN = true; // em teste: só o administrador cria links. false libera para todos.
+const EQ_SO_ADMIN = false; // true: só o administrador cria links novos.
 const EQ_MAX_EVENTOS = 400;
 const EQ_MAX_CELULARES = 300;
 const EQ_ANTES = 300; // segundos antes de cada horário
