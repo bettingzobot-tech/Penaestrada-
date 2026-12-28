@@ -26,3 +26,5 @@ if (gmdate('Hi', $ag) === '0610') {
   foreach (['equipe_disparos', 'equipe_celulares'] as $t) $d->prepare("DELETE FROM $t WHERE envio IN (SELECT id FROM equipe_envios WHERE expira<? OR cancelado=1)")->execute([agora()]);
   $d->prepare('DELETE FROM equipe_envios WHERE expira<? OR (cancelado=1 AND atualizado<?)')->execute([$velho, $velho]);
 }
+// sinal de vida: aparece na saída da tarefa agendada, no painel da hospedagem
+echo gmdate('H:i:s'), ' UTC ok', extension_loaded('curl') ? '' : ', falta curl', "\n";
