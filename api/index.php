@@ -55,8 +55,9 @@ case 'signup': {
   } catch (Throwable $e) { error_log('pne indicacao: ' . $e->getMessage()); }
   $tk = novo_token($id, 'confirma', '+3 days');
   $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
-  enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta e começar o teste grátis de 48 horas, toque no botão abaixo.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
-  sai(['user' => ['id' => $id, 'email' => $em]]);
+  $foi = enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta e começar o teste grátis de 48 horas, toque no botão abaixo.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
+  if (!$foi) error_log('pne email: falha no envio (cadastro)');
+  sai(['user' => ['id' => $id, 'email' => $em], 'envio' => $foi]);
 }
 case 'confirmar': {
   $u = usa_token((string)($_GET['t'] ?? ''), 'confirma');
@@ -71,7 +72,12 @@ case 'resend': {
   $s = db()->prepare('SELECT id FROM usuarios WHERE email=? AND confirmado=0'); $s->execute([$em]); $id = umc($s);
   if ($id) {
     $tk = novo_token((string)$id, 'confirma', '+3 days'); $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
-    enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta, toque no botão abaixo.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
+    $foi = enviar_email($em, 'Confirme seu e-mail · Pé na Estrada', "Olá!\n\nPara ativar sua conta, toque no botão abaixo.\n\nPé na Estrada", site() . '/api/index.php?op=confirmar&t=' . $tk . ($volta !== site() . '/entrar.html' ? '&r=' . rawurlencode($volta) : ''), 'Confirmar meu e-mail');
+    if (!$foi) { error_log('pne email: falha no envio (reenvio)'); erro('Falha no envio do e-mail.', 502); }
+  } else {
+    // o cadastro já diz se o e-mail tem conta; aqui o aviso claro evita esperar um e-mail que não vem
+    $s = db()->prepare('SELECT 1 FROM usuarios WHERE email=?'); $s->execute([$em]);
+    erro(umc($s) ? 'Conta já confirmada.' : 'Conta não encontrada.', 404);
   }
   sai(['ok' => true]);
 }
@@ -100,8 +106,9 @@ case 'recover': {
   $s = db()->prepare('SELECT id FROM usuarios WHERE email=?'); $s->execute([$em]); $id = umc($s);
   if ($id) {
     $tk = novo_token((string)$id, 'recupera', '+1 hour'); $volta = mesma_origem((string)($B['redirectTo'] ?? ''), 'entrar.html');
-    enviar_email($em, 'Nova senha · Pé na Estrada', "Olá!\n\nPara criar uma nova senha, toque no botão abaixo. O link vale por 1 hora.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", $volta . '#type=recovery&t=' . $tk, 'Criar nova senha');
-  }
+    $foi = enviar_email($em, 'Nova senha · Pé na Estrada', "Olá!\n\nPara criar uma nova senha, toque no botão abaixo. O link vale por 1 hora.\n\nSe não foi você, ignore esta mensagem.\n\nPé na Estrada", $volta . '#type=recovery&t=' . $tk, 'Criar nova senha');
+    if (!$foi) { error_log('pne email: falha no envio (senha)'); erro('Falha no envio do e-mail.', 502); }
+  } else erro('Conta não encontrada.', 404);
   sai(['ok' => true]);
 }
 case 'setpass': {
