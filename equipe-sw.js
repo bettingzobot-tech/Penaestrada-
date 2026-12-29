@@ -1,6 +1,15 @@
 // Avisos da equipe. Cuida só de /equipe.html: o sw.js do app continua cuidando do resto do site.
 const C = 'pne-equipe-1';
-self.addEventListener('install', () => self.skipWaiting());
+// guarda a página já na instalação: a primeira visita acontece antes de este arquivo existir no celular
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(
+    caches
+      .open(C)
+      .then((c) => c.add(new Request('/equipe.html', { cache: 'reload' })))
+      .catch(() => {})
+  );
+});
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 // sem sinal na estrada, a página abre com a última cópia
 self.addEventListener('fetch', (e) => {
