@@ -64,7 +64,7 @@ p{margin:0;text-wrap:pretty}img,video{display:block;max-width:100%;height:auto}a
 .video h2{margin-bottom:26px}
 .video video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#050a18}
 .tuto{padding:88px 0}.tuto h2{margin-bottom:14px}.tuto p{color:var(--claro2);font-size:18px;max-width:40em;margin-bottom:26px}.tuto .caps{margin-top:18px}.tuto .nota{font-size:16px;margin:24px 0 0}@media(max-width:700px){.tuto{padding:60px 0}}.partes{border:0!important;margin-top:14px}.partes summary{font-size:16px;font-weight:600;color:var(--claro);padding:12px 36px 12px 0;display:inline-block}.partes summary::after{top:16px;border-color:var(--farol)}.partes[open] summary::after{top:21px}
-.caps{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
+.vsub{color:var(--claro2);font-size:18px;max-width:40em;margin:-12px 0 26px}.caps{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
 .caps button{display:flex;gap:14px;width:100%;min-height:46px;align-items:center;background:none;border:0;border-bottom:1px solid #2a3a63;color:var(--claro);font:600 16px/1.3 var(--bf);text-align:left;padding:9px 2px;cursor:pointer}
 .caps button:hover,.caps button[aria-current=true]{color:var(--farol)}.caps time{color:var(--claro2);font-weight:400;font-variant-numeric:tabular-nums;min-width:38px}
 
@@ -141,8 +141,10 @@ footer{background:var(--noite);color:var(--claro2);font-size:15px;padding:26px 0
 </section>
 
 <section class="escuro video" id="video"><div class="w">
- <h2>Conheça o app em menos de 2 minutos</h2>
- <video id="va" aria-label="Vídeo de apresentação do Pé na Estrada" controls playsinline preload="none" poster="vendas/apresentacao-h.jpg?v=2" data-v="vendas/apresentacao-v.mp4?v=2" data-pv="vendas/apresentacao-v.jpg?v=2" src="vendas/apresentacao-h.mp4?v=2">Seu navegador não abre o vídeo aqui. <a href="vendas/apresentacao-h.mp4?v=2">Baixar o vídeo</a>.</video>
+ <h2>O app inteiro em 10 minutos</h2>
+ <p class="vsub">Do cadastro à entrega, com a turnê de 10 shows. O vídeo não tem narração: a explicação aparece na tela. Toque em uma parte para ir direto a ela.</p>
+ <video id="vd" aria-label="Vídeo passo a passo do Pé na Estrada, do cadastro à entrega" controls playsinline preload="none" poster="vendas/passo-a-passo-h.jpg" data-v="vendas/passo-a-passo-v.mp4" data-pv="vendas/passo-a-passo-v.jpg" src="vendas/passo-a-passo-h.mp4">Seu navegador não abre o vídeo aqui. <a href="vendas/passo-a-passo-h.mp4">Baixar o vídeo</a>.</video>
+ <ol class="caps" id="caps" aria-label="Partes do vídeo"><li><button type="button" data-t="0"><time>0:00</time>Abertura e a rota dos 10 shows</button></li><li><button type="button" data-t="20"><time>0:20</time>A página do app</button></li><li><button type="button" data-t="43"><time>0:43</time>Crie a conta</button></li><li><button type="button" data-t="89"><time>1:29</time>Criar: agenda, logo, foto e rodapé</button></li><li><button type="button" data-t="148"><time>2:28</time>Editar: complete cada show</button></li><li><button type="button" data-t="193"><time>3:13</time>Cronograma: van, ônibus, voo e volta</button></li><li><button type="button" data-t="292"><time>4:52</time>Alinhar: link do contratante</button></li><li><button type="button" data-t="370"><time>6:10</time>Palco: rider, 2D e 3D</button></li><li><button type="button" data-t="472"><time>7:52</time>Envie à equipe</button></li><li><button type="button" data-t="536"><time>8:56</time>O que tem perto do hotel</button></li><li><button type="button" data-t="554"><time>9:14</time>Conta e cópia de segurança</button></li></ol>
 </div></section>
 
 <section class="passos" id="passos"><div class="w">
