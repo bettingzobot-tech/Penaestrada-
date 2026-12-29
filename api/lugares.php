@@ -78,12 +78,12 @@ function lg_hotel(array $h): array {
   if ($certo) return ['ok', $t];
   return ['escolher', array_slice($U, 0, 8)];
 }
-/** Lugares por tipo, do mais perto para o mais longe: [tipo => [[nome, categoria, rua, telefone, metros]...]] */
+/** Lugares por tipo, do mais perto para o mais longe: [tipo => [[nome, categoria, rua, telefone, metros, metros a leste, metros a norte]...]] */
 function lg_perto(int $la, int $lo): array {
   // tipo => [raio, raio se vierem poucos, quantos]
   $R = ['c' => [1500, 4000, 15], 'm' => [2000, 5000, 6], 'f' => [2000, 5000, 6], 's' => [8000, 8000, 5], 'h' => [10000, 10000, 4], 'l' => [3000, 5000, 4], 'i' => [6000, 6000, 4]];
   $S = array_fill_keys(array_keys($R), []); $g = $la / 1e5; $k = $lo / 1e5;
-  $poe = function (array $x) use (&$S, $R, $la, $lo) { $d = lg_metros($la, $lo, $x[5], $x[6]); if (isset($R[$x[0]]) && $d <= $R[$x[0]][1]) $S[$x[0]][] = [$x[1], $x[2], $x[3], $x[4], (int)round($d)]; };
+  $poe = function (array $x) use (&$S, $R, $la, $lo) { $d = lg_metros($la, $lo, $x[5], $x[6]); if (isset($R[$x[0]]) && $d <= $R[$x[0]][1]) $S[$x[0]][] = [$x[1], $x[2], $x[3], $x[4], (int)round($d), (int)round(($x[6] - $lo) * 1.11195 * cos(deg2rad($la / 1e5))), (int)round(($x[5] - $la) * 1.11195)]; };
   foreach (lg_casas($g, $k, .1) as [$a, $o]) foreach (lg_le("r_{$a}_{$o}") ?? [] as $x) $poe($x);
   foreach (lg_casas($g, $k, .05) as [$a, $o]) {
     $f = @fopen(__DIR__ . "/lugares/p_{$a}_{$o}.dat", 'rb'); if (!$f) continue;
