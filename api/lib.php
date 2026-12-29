@@ -90,6 +90,26 @@ function limite_soma(string $chave, int $segundos): void {
   $q = $d->prepare('UPDATE limites SET n=n+1 WHERE chave=?'); $q->execute([$k]);
   if (!$q->rowCount()) { try { $d->prepare('INSERT INTO limites (chave,n,ate) VALUES (?,1,?)')->execute([$k, mais("+$segundos seconds")]); } catch (PDOException $e) { $q->execute([$k]); } }
 }
+// Entrega uma mensagem pronta pela caixa do domínio. Falhou antes de o servidor aceitar: devolve false e o chamador tenta de outro jeito.
+function envia_smtp(array $c, string $para, string $msg): bool {
+  if (preg_match('/[\r\n<>\s]/', $para)) return false;
+  $s = @stream_socket_client($c['SMTP_SERVIDOR'] ?? 'ssl://smtp.hostinger.com:465', $n, $e, 8);
+  if (!$s) { error_log('pne smtp: sem conexão'); return false; }
+  stream_set_timeout($s, 12);
+  $diz = function (?string $l, string $quer, string $passo) use ($s): bool {
+    if ($l !== null) fwrite($s, $l . "\r\n");
+    do { $r = (string)fgets($s, 1024); } while (isset($r[3]) && $r[3] === '-');
+    if (strncmp($r, $quer, strlen($quer)) === 0) return true;
+    error_log('pne smtp: ' . $passo . ' ' . substr($r, 0, 3)); return false;
+  };
+  $corpo = preg_replace('/^\./m', '..', preg_replace('/\r?\n/', "\r\n", $msg));
+  $ok = $diz(null, '220', 'início') && $diz('EHLO penaestrada.online', '250', 'ehlo') && $diz('AUTH LOGIN', '334', 'auth')
+    && $diz(base64_encode((string)$c['SMTP_USUARIO']), '334', 'usuário') && $diz(base64_encode((string)$c['SMTP_SENHA']), '235', 'senha')
+    && $diz('MAIL FROM:<' . $c['SMTP_USUARIO'] . '>', '250', 'remetente') && $diz("RCPT TO:<$para>", '25', 'destinatário')
+    && $diz('DATA', '354', 'data') && $diz($corpo . "\r\n.", '250', 'entrega');
+  @fwrite($s, "QUIT\r\n"); fclose($s);
+  return $ok;
+}
 function enviar_email(string $para, string $assunto, string $texto, ?string $link = null, string $botao = 'Abrir'): bool {
   $c = cfg(); $de = $c['EMAIL_DE'] ?? 'contato@penaestrada.online';
   $esc = fn($t) => nl2br(htmlspecialchars($t, ENT_QUOTES, 'UTF-8'));
@@ -100,8 +120,14 @@ function enviar_email(string $para, string $assunto, string $texto, ?string $lin
   $html .= '</div>';
   if (!empty($c['MAIL_LOG'])) { file_put_contents($c['MAIL_LOG'], "TO:$para\nSUBJ:$assunto\n$texto\n\n$link\n----\n", FILE_APPEND); return true; }
   $b = 'pne' . bin2hex(random_bytes(8));
-  $h = "From: =?UTF-8?B?" . base64_encode('Pé na Estrada') . "?= <$de>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"";
+  $cab = fn($r) => "From: =?UTF-8?B?" . base64_encode('Pé na Estrada') . "?= <$r>\r\nReply-To: $de\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"";
+  $h = $cab($de);
   $corpo = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($plano)) . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$b--";
+  // pela caixa do domínio o e-mail sai com a assinatura dele; pelo mail() do servidor, cai no spam
+  if (!empty($c['SMTP_USUARIO']) && !empty($c['SMTP_SENHA'])) {
+    $u = (string)$c['SMTP_USUARIO'];
+    if (envia_smtp($c, $para, "Date: " . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(16)) . '@' . substr(strrchr($u, '@'), 1) . ">\r\nTo: <$para>\r\nSubject: =?UTF-8?B?" . base64_encode($assunto) . "?=\r\n" . $cab($u) . "\r\n\r\n" . $corpo)) return true;
+  }
   return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $corpo, $h, '-f' . $de);
 }
 function site(): string { return rtrim((string)(cfg()['SITE_URL'] ?? 'https://penaestrada.online'), '/'); }

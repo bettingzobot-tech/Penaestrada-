@@ -9,6 +9,8 @@ return [
   'DB_SENHA' => 'COLE_A_SENHA_DO_BANCO',
   'SITE_URL' => 'https://penaestrada.online',
   'EMAIL_DE' => 'contato@penaestrada.online',
+  'SMTP_USUARIO' => '',       // caixa do domínio que envia os e-mails (assina com DKIM e evita o spam)
+  'SMTP_SENHA' => '',
   'ADMIN_EMAIL' => 'adrielribeiro983@gmail.com',
   'INSTALAR_CHAVE' => 'INVENTE_UMA_FRASE_LONGA_SO_PARA_A_INSTALACAO',
   'TURNSTILE_SECRET' => '',   // opcional: Secret key do Cloudflare Turnstile
