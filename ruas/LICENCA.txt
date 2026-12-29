@@ -1,0 +1,6 @@
+Mapa de ruas do Pé na Estrada
+© colaboradores do OpenStreetMap - https://www.openstreetmap.org/copyright
+Fonte: Overture Maps Foundation, versão 2026-12-16.0, temas transportation e base (https://docs.overturemaps.org/attribution).
+A base de ruas desta pasta deriva do OpenStreetMap e está disponível sob a Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+Os quadrados podem ser lidos em /ruas/?q=linha_coluna (0,025 grau cada, linha = latitude x 40, coluna = longitude x 40).
