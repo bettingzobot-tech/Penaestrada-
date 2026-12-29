@@ -227,7 +227,7 @@ function eq_atende(array $B): void {
     sai(['data' => true]);
   }
   if (!$f) sai(['data' => ['fim' => true]]);
-  if ($a === 'ler') sai(['data' => ['titulo' => $f['titulo'], 'antes' => (int)$f['antes'], 'eventos' => json_decode($f['eventos'], true) ?: [], 'hoteis' => json_decode($f['hoteis'], true) ?: [], 'atualizado' => iso($f['atualizado']), 'chave' => eq_publica()]]);
+  if ($a === 'ler') sai(['data' => ['titulo' => $f['titulo'], 'antes' => (int)$f['antes'], 'eventos' => json_decode($f['eventos'], true) ?: [], 'hoteis' => json_decode($f['hoteis'], true) ?: [], 'atualizado' => iso($f['atualizado']), 'chave' => eq_publica(), 'agora' => time()]]);
   if ($a === 'ligar') {
     limite('equipeligar' . ip(), 80, 3600);
     $s = $B['celular'] ?? []; $k = is_array($s) && is_array($s['keys'] ?? null) ? $s['keys'] : []; $end = is_array($s) ? (string)($s['endpoint'] ?? '') : '';
