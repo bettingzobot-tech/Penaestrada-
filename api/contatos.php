@@ -2,6 +2,7 @@
 // Contatos do produtor (nome, função e telefone) e o PDF que eles abrem por um link.
 // Cada produtor só enxerga os seus contatos e os seus arquivos.
 if (!function_exists('db')) exit;
+require_once __DIR__ . '/whatsapp.php';
 
 const CT_MAX = 500;            // contatos por conta
 const CT_PDF_MAX = 9000000;    // bytes de um PDF
@@ -54,7 +55,7 @@ function ct_atende(array $B): void {
   };
   $tx = fn($k, $n) => mb_substr(trim(preg_replace('/\s+/u', ' ', is_string($B[$k] ?? null) ? $B[$k] : '') ?? ''), 0, $n);
 
-  if ($a === 'lista') sai(['data' => $lista()]);
+  if ($a === 'lista') sai(['data' => $lista()] + (wa_on($u['id']) ? ['zap' => true] : []));
   if ($a === 'gravar') {
     $nome = $tx('nome', 80); $fone = ct_fone($tx('fone', 40)); $id = (string)($B['id'] ?? '');
     if ($nome === '') erro('Escreva o nome do contato.');
@@ -98,6 +99,7 @@ function ct_atende(array $B): void {
     $v = [$tx('nome', 140) ?: 'Cronograma', $tam, gmdate('Y-m-d H:i:s', $fim), agora()];
     if ($f) $d->prepare('UPDATE folhas SET nome=?,tam=?,expira=?,atualizado=? WHERE id=?')->execute([...$v, $id]);
     else $d->prepare('INSERT INTO folhas (nome,tam,expira,atualizado,id,user_id,cron_id,publico,token) VALUES (?,?,?,?,?,?,?,?,?)')->execute([...$v, $id, $u['id'], $cid, $pub, $tok]);
+    if ($pub === 'todos' && wa_on($u['id'])) { wa_instalar(); wa_pdf_novo($u['id'], $cid); }
     sai(['data' => ['t' => $tok]]);
   }
   erro('Ação desconhecida.', 404);

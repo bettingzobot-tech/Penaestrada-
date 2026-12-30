@@ -10,7 +10,8 @@ RewriteRule ^ https://penaestrada.online%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-# link curto do PDF que vai no WhatsApp
+# agenda do celular e link curto do PDF que vai no WhatsApp
+RewriteRule ^a/([A-Za-z0-9_-]{24})\.ics$ /api/index.php?op=agenda&t=$1 [L,QSA]
 RewriteRule ^c/([A-Za-z0-9_-]{24})$ /api/index.php?op=folha&t=$1 [L]
 </IfModule>
 <IfModule mod_mime.c>

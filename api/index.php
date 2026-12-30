@@ -6,7 +6,7 @@ $op = (string)($_GET['op'] ?? '');
 $B = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   // cronogramas levam foto e logo: só essa operação aceita pedidos maiores
-  $max = ['cron' => 4500000, 'contatos' => 12500000][$op] ?? 900000;
+  $max = ['cron' => 4500000, 'whatsapp' => 4500000, 'contatos' => 12500000][$op] ?? 900000;
   if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) erro('Pedido grande demais.', 413);
   $raw = file_get_contents('php://input', false, null, 0, $max + 1);
   if (strlen($raw) > $max) erro('Pedido grande demais.', 413);
@@ -134,7 +134,7 @@ case 'excluir': { // apaga a conta e tudo o que é dela; pede a senha de novo
   if (eh_admin($u)) erro('A conta de administrador não pode ser excluída por aqui.', 403);
   $s = $pdo->prepare('SELECT documento FROM perfis WHERE id=?'); $s->execute([$u['id']]); $marcas = marcas_teste((string)$u['email'], (string)umc($s));
   require_once __DIR__ . '/alertas.php'; eq_instalar();
-  require_once __DIR__ . '/contatos.php'; ct_instalar();
+  require_once __DIR__ . '/whatsapp.php'; wa_instalar();
   $s = $pdo->prepare('SELECT id FROM folhas WHERE user_id=?'); $s->execute([$u['id']]); $folhas = $s->fetchAll(PDO::FETCH_COLUMN);
   $pdo->beginTransaction();
   try {
@@ -143,6 +143,7 @@ case 'excluir': { // apaga a conta e tudo o que é dela; pede a senha de novo
     // indicações com comissão confirmada ficam, sem nome nem e-mail, para a conta de comissões fechar
     $pdo->prepare("DELETE FROM indicacoes WHERE status IN ('pendente','recusada') AND (indicador=? OR indicado=?)")->execute([$u['id'], $u['id']]);
     foreach (['equipe_disparos', 'equipe_celulares'] as $tab) $pdo->prepare("DELETE FROM $tab WHERE envio IN (SELECT id FROM equipe_envios WHERE user_id=?)")->execute([$u['id']]);
+    foreach (['wa_pessoas', 'wa_msgs'] as $tab) $pdo->prepare("DELETE FROM $tab WHERE envio IN (SELECT id FROM equipe_envios WHERE user_id=?)")->execute([$u['id']]);
     foreach (['contatos' => 'user_id', 'folhas' => 'user_id', 'equipe_envios' => 'user_id', 'fichas' => 'owner', 'cronogramas' => 'user_id', 'afiliados' => 'user_id', 'tokens' => 'user_id', 'sessoes' => 'user_id', 'perfis' => 'id', 'usuarios' => 'id'] as $tab => $col) $pdo->prepare("DELETE FROM $tab WHERE $col=?")->execute([$u['id']]);
     $pdo->commit();
   } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
@@ -151,6 +152,9 @@ case 'excluir': { // apaga a conta e tudo o que é dela; pede a senha de novo
 }
 case 'lugares': require __DIR__ . '/alertas.php'; require __DIR__ . '/lugares.php'; eq_instalar(); lg_atende($B); exit;
 case 'contatos': require __DIR__ . '/contatos.php'; ct_instalar(); ct_atende($B); exit;
+case 'whatsapp': require __DIR__ . '/whatsapp.php'; wa_webhook($raw ?? ''); exit;
+case 'zap': require __DIR__ . '/whatsapp.php'; wa_instalar(); wa_atende($B); exit;
+case 'agenda': require __DIR__ . '/alertas.php'; eq_instalar(); eq_agenda((string)($_GET['t'] ?? ''), isset($_GET['baixar'])); exit;
 case 'folha': require __DIR__ . '/contatos.php'; ct_instalar(); ct_abre((string)($_GET['t'] ?? '')); exit;
 case 'cron': require __DIR__ . '/cronogramas.php'; exit;
 case 'equipe-atalho': { // ícone da tela de início: abre o mesmo link

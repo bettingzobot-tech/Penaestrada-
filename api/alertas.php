@@ -170,6 +170,33 @@ function eq_pelo_link(string $t): ?array {
   return $f && eq_vale($f) ? $f : null;
 }
 
+/** Agenda do celular (iCalendar, RFC 5545): cada horário com lembrete. Assinada, o celular busca de novo sozinho. */
+function eq_agenda(string $t, bool $baixar): void {
+  limite('agenda' . ip(), 300, 600);
+  $s = db()->prepare('SELECT * FROM equipe_envios WHERE token=?'); $s->execute([$t]); $f = preg_match('/^[A-Za-z0-9_-]{24}$/', $t) ? um($s) : null;
+  if (!$f) { http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); echo 'Este link não vale mais.'; exit; }
+  $ev = eq_vale($f) ? (json_decode($f['eventos'], true) ?: []) : []; // cancelado: agenda vazia, para os horários saírem do celular
+  $x = fn(string $v) => str_replace(["\\", ';', ',', "\r", "\n"], ["\\\\", '\\;', '\\,', '', '\\n'], $v);
+  $u = fn(int $q) => gmdate('Ymd\THis\Z', $q); $link = site() . '/equipe.html?t=' . $t; $rep = [];
+  $l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pe na Estrada//Agenda da equipe//PT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' . $x($f['titulo']), 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  foreach ($ev as $e) {
+    // o mesmo horário continua sendo o mesmo compromisso quando só a hora muda
+    $k = mb_strtolower($e['c'] . '|' . $e['x']); $n = $rep[$k] = ($rep[$k] ?? 0) + 1;
+    array_push($l, 'BEGIN:VEVENT', 'UID:' . substr(hash('sha256', $f['id'] . '|' . $k . '|' . $n), 0, 32) . '@penaestrada.online', 'SEQUENCE:' . (int)$f['rev'], 'DTSTAMP:' . $u(strtotime($f['atualizado'] . ' UTC')), 'DTSTART:' . $u((int)$e['t']), 'DTEND:' . $u((int)$e['t'] + 900), 'SUMMARY:' . $x($e['x']), 'TRANSP:TRANSPARENT');
+    if ($e['c'] !== '') $l[] = 'LOCATION:' . $x($e['c']);
+    $l[] = 'DESCRIPTION:' . $x($f['titulo'] . "\n" . $e['d'] . ', ' . eq_lugar($e) . "\nHorário sujeito a alteração. Confira: " . $link);
+    foreach (array_unique(array_merge([EQ_ANTES], empty($e['s']) ? [] : [(int)$f['antes']])) as $seg) array_push($l, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' . $x($e['x']), 'TRIGGER:-PT' . intdiv($seg, 60) . 'M', 'END:VALARM');
+    $l[] = 'END:VEVENT';
+  }
+  $l[] = 'END:VCALENDAR'; $o = '';
+  foreach ($l as $r) { // linhas de até 75 bytes, sem partir uma letra ao meio
+    while (strlen($r) > 74) { $p = mb_strcut($r, 0, 73, 'UTF-8'); $o .= $p . "\r\n"; $r = ' ' . substr($r, strlen($p)); }
+    $o .= $r . "\r\n";
+  }
+  header('Content-Type: text/calendar; charset=utf-8'); header('Cache-Control: no-cache'); header('X-Robots-Tag: noindex, nofollow'); header('Referrer-Policy: no-referrer');
+  header('Content-Disposition: ' . ($baixar ? 'attachment' : 'inline') . '; filename="horarios-da-equipe.ics"'); header('Content-Length: ' . strlen($o)); echo $o; exit;
+}
+
 /** Pedidos do app e da página da equipe. */
 function eq_atende(array $B): void {
   $d = db(); $a = (string)($B['a'] ?? '');
@@ -189,6 +216,7 @@ function eq_atende(array $B): void {
         $d->prepare('DELETE FROM equipe_disparos WHERE envio=?')->execute([$f['id']]);
         $d->prepare('DELETE FROM equipe_celulares WHERE envio=?')->execute([$f['id']]);
         $d->commit();
+        require_once __DIR__ . '/whatsapp.php'; if (wa_chaves()) { wa_instalar(); wa_para_envio($f['id']); }
       }
       sai(['data' => true]);
     }
@@ -227,7 +255,8 @@ function eq_atende(array $B): void {
     sai(['data' => true]);
   }
   if (!$f) sai(['data' => ['fim' => true]]);
-  if ($a === 'ler') sai(['data' => ['titulo' => $f['titulo'], 'antes' => (int)$f['antes'], 'eventos' => json_decode($f['eventos'], true) ?: [], 'hoteis' => json_decode($f['hoteis'], true) ?: [], 'atualizado' => iso($f['atualizado']), 'chave' => eq_publica(), 'agora' => time()]]);
+  if ($a === 'ler') require_once __DIR__ . '/whatsapp.php';
+  if ($a === 'ler') sai(['data' => (($zap = wa_botao($f)) ? ['zap' => $zap] : []) + ['titulo' => $f['titulo'], 'antes' => (int)$f['antes'], 'eventos' => json_decode($f['eventos'], true) ?: [], 'hoteis' => json_decode($f['hoteis'], true) ?: [], 'atualizado' => iso($f['atualizado']), 'chave' => eq_publica(), 'agora' => time()]]);
   if ($a === 'ligar') {
     limite('equipeligar' . ip(), 80, 3600);
     $s = $B['celular'] ?? []; $k = is_array($s) && is_array($s['keys'] ?? null) ? $s['keys'] : []; $end = is_array($s) ? (string)($s['endpoint'] ?? '') : '';
