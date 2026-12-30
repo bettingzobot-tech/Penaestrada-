@@ -48,7 +48,7 @@ function instalar_indicacoes(PDO $d): void {
   $ai = $sqlite ? 'AUTOINCREMENT' : 'AUTO_INCREMENT';
   $q = [
     'CREATE TABLE IF NOT EXISTS afiliados (user_id CHAR(36) NOT NULL PRIMARY KEY, codigo VARCHAR(12) NOT NULL UNIQUE, criado DATETIME NOT NULL)',
-    'CREATE TABLE IF NOT EXISTS afil_config (chave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(200) NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS afil_config (chave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(600) NOT NULL)',
     'CREATE TABLE IF NOT EXISTS indicacoes (id INTEGER PRIMARY KEY ' . $ai . ', indicador CHAR(36) NOT NULL, indicado CHAR(36) NOT NULL UNIQUE, codigo VARCHAR(12) NOT NULL, criado DATETIME NOT NULL, status VARCHAR(10) NOT NULL DEFAULT \'pendente\', valor_cents INT, taxa INT, comissao_cents INT, confirmado_em DATETIME, pago_em DATETIME)',
     'CREATE INDEX indicacoes_indicador ON indicacoes (indicador, status)',
   ];

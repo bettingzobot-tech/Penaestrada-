@@ -24,8 +24,9 @@ function ct_fone(string $v): ?string {
   $v = trim($v); $n = preg_replace('/\D/', '', $v) ?? '';
   if ($v !== '' && $v[0] === '+') return preg_match('/^(?!55)[1-9]\d{7,14}$|^55[1-9]\d{9,10}$/', $n) ? $n : null;
   $n = ltrim($n, '0');
-  if (preg_match('/^[1-9]\d(9\d{8}|[2-9]\d{7})$/', $n)) return '55' . $n;
-  return preg_match('/^55[1-9]\d(9\d{8}|[2-9]\d{7})$/', $n) ? $n : null;
+  // celular tem 9 dígitos e começa com 9; fixo tem 8 e começa de 2 a 5
+  if (preg_match('/^[1-9][1-9](9\d{8}|[2-5]\d{7})$/', $n)) return '55' . $n;
+  return preg_match('/^55[1-9][1-9](9\d{8}|[2-5]\d{7})$/', $n) ? $n : null;
 }
 
 /** Pasta dos PDFs, fora do site: só saem pelo link. */
@@ -59,7 +60,7 @@ function ct_atende(array $B): void {
   if ($a === 'gravar') {
     $nome = $tx('nome', 80); $fone = ct_fone($tx('fone', 40)); $id = (string)($B['id'] ?? '');
     if ($nome === '') erro('Escreva o nome do contato.');
-    if ($fone === null) erro('Confira o telefone. Use o DDD, como (11) 98888-7777. Para outro país, comece com + e o código.');
+    if ($fone === null) erro('Confira o telefone. Use o DDD e, no celular, o 9 na frente, como (11) 98888-7777. Para outro país, comece com + e o código.');
     $igual = $um('SELECT id,nome FROM contatos WHERE user_id=? AND fone=?', [$u['id'], $fone]);
     if ($igual && $igual['id'] !== $id) erro('Este telefone já está na lista, como ' . $igual['nome'] . '.');
     if ($id !== '') {
