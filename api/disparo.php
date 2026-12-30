@@ -22,6 +22,7 @@ foreach ($q->fetchAll() as $x) {
 }
 // uma vez por dia, tira o que venceu
 if (gmdate('Hi', $ag) === '0610') {
+  require __DIR__ . '/contatos.php'; ct_instalar(); ct_limpa();
   $velho = mais('-30 days');
   foreach (['equipe_disparos', 'equipe_celulares'] as $t) $d->prepare("DELETE FROM $t WHERE envio IN (SELECT id FROM equipe_envios WHERE expira<? OR cancelado=1)")->execute([agora()]);
   $d->prepare('DELETE FROM equipe_envios WHERE expira<? OR (cancelado=1 AND atualizado<?)')->execute([$velho, $velho]);
